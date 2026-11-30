@@ -1,0 +1,396 @@
+/* =====================================================================
+   THE CRias TV — TEMAS
+   ---------------------------------------------------------------------
+   Cada tema troca as variáveis do app inteiro + uma textura/assinatura
+   própria. O tema é aplicado em <html data-theme="...">.
+   Carregado depois do CSS da página.
+   ===================================================================== */
+
+html {
+  --cyan: #35e0ff;
+  --shadow: 0 18px 44px #00000066;
+  --grad: linear-gradient(135deg, var(--vio), var(--blue));
+  color-scheme: dark;
+}
+
+/* conteúdo acima da textura */
+#app { position: relative; z-index: 1; }
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 1;
+  background-repeat: repeat;
+}
+
+/* ---------------------------------------------------------------------
+   1. DARK (padrão — o visual de sempre, só mais encorpado)
+   --------------------------------------------------------------------- */
+html[data-theme="dark"] {
+  --bg: #070b1f;
+  --nav: #0a1030;
+  --panel: #0d1538;
+  --panel2: #111b47;
+  --line: #1c2a63;
+  --txt: #eef1ff;
+  --mut: #8f9bd0;
+  --blue: #2f5bff;
+  --blue2: #1d3fd1;
+  --vio: #8b6bff;
+  --green: #26d07c;
+  --red: #ff4f6d;
+  --coin: #ffc93c;
+  --coin2: #a87400;
+  --cyan: #35e0ff;
+  --shadow: 0 18px 44px #00000066;
+  --grad: linear-gradient(135deg, #8b6bff, #2f5bff);
+  color-scheme: dark;
+}
+html[data-theme="dark"] body {
+  background:
+    radial-gradient(900px 500px at 70% -10%, #16246b55, transparent),
+    radial-gradient(700px 420px at 0% 100%, #2b1b5233, transparent),
+    var(--bg);
+}
+html[data-theme="dark"] body::after {
+  background-image: radial-gradient(#ffffff0a 1px, transparent 1px);
+  background-size: 26px 26px;
+  mask-image: radial-gradient(1200px 700px at 60% 0%, #000, transparent 75%);
+}
+
+/* ---------------------------------------------------------------------
+   2. LIGHT (claro de verdade)
+   --------------------------------------------------------------------- */
+html[data-theme="light"] {
+  --bg: #eef1fb;
+  --nav: #ffffff;
+  --panel: #ffffff;
+  --panel2: #f2f5ff;
+  --line: #d5ddf2;
+  --txt: #101733;
+  --mut: #5b6484;
+  --blue: #2f5bff;
+  --blue2: #1d3fd1;
+  --vio: #6b4dff;
+  --green: #0f9d58;
+  --red: #d92b47;
+  --coin: #b57b00;
+  --coin2: #7a5200;
+  --cyan: #0b8fb0;
+  --shadow: 0 14px 34px #22306618;
+  --grad: linear-gradient(135deg, #6b4dff, #2f5bff);
+  color-scheme: light;
+}
+html[data-theme="light"] body {
+  background:
+    radial-gradient(900px 480px at 75% -10%, #c9d6ff, transparent),
+    radial-gradient(700px 420px at 0% 100%, #e6d9ff, transparent),
+    var(--bg);
+  color: var(--txt);
+}
+html[data-theme="light"] body::after {
+  background-image: radial-gradient(#2f5bff14 1px, transparent 1px);
+  background-size: 24px 24px;
+  mask-image: radial-gradient(1100px 650px at 60% 0%, #000, transparent 78%);
+}
+/* ajustes de contraste do modo claro nos componentes que usam branco fixo */
+html[data-theme="light"] .card,
+html[data-theme="light"] #nav,
+html[data-theme="light"] #guilds { box-shadow: var(--shadow); }
+html[data-theme="light"] .brand b,
+html[data-theme="light"] .ni,
+html[data-theme="light"] .ch { color: var(--txt); }
+html[data-theme="light"] .ch:hover,
+html[data-theme="light"] .ch.on { background: #2f5bff14; }
+html[data-theme="light"] .guild { background: #e6ebfa; color: var(--txt); }
+html[data-theme="light"] .guild:hover { background: var(--vio); color: #fff; }
+html[data-theme="light"] .msg .tx { color: #1b2240; }
+html[data-theme="light"] .composer form { background: #f6f8ff; }
+html[data-theme="light"] .srvMembers .m .st { background: #b9c2da; }
+html[data-theme="light"] .modalbg,
+html[data-theme="light"] #socAuth { background: #0a102c66; }
+html[data-theme="light"] .modal input,
+html[data-theme="light"] .modal textarea { background: #f2f5ff; }
+
+/* ---------------------------------------------------------------------
+   3. SAKURA (anime primavera)
+   --------------------------------------------------------------------- */
+html[data-theme="sakura"] {
+  --bg: #1b0f1d;
+  --nav: #241428;
+  --panel: #2a1830;
+  --panel2: #341d3a;
+  --line: #4a2a4f;
+  --txt: #ffeaf4;
+  --mut: #cfa5bb;
+  --blue: #ff5f9e;
+  --blue2: #d63c7c;
+  --vio: #ff7fb0;
+  --green: #6ee7a8;
+  --red: #ff5f7e;
+  --coin: #ffd1e6;
+  --coin2: #b47a96;
+  --cyan: #ffb3d1;
+  --shadow: 0 18px 44px #2a001455;
+  --grad: linear-gradient(135deg, #ff9ec7, #c86bff);
+  color-scheme: dark;
+}
+html[data-theme="sakura"] body {
+  background:
+    radial-gradient(900px 520px at 80% -10%, #ff7fb033, transparent),
+    radial-gradient(700px 460px at 0% 100%, #c86bff26, transparent),
+    var(--bg);
+}
+html[data-theme="sakura"] body::after {
+  background-image:
+    radial-gradient(6px 9px at 18% 12%, #ffd1e6cc 45%, transparent 55%),
+    radial-gradient(5px 8px at 62% 28%, #ff9ec7aa 45%, transparent 55%),
+    radial-gradient(7px 10px at 84% 64%, #ffd1e6aa 45%, transparent 55%),
+    radial-gradient(5px 8px at 36% 78%, #ff9ec788 45%, transparent 55%),
+    radial-gradient(4px 7px at 74% 88%, #ffd1e6aa 45%, transparent 55%);
+  background-size: 420px 420px;
+  animation: sakura-fall 26s linear infinite;
+  opacity: .9;
+}
+@keyframes sakura-fall {
+  from { background-position: 0 -420px, 0 -420px, 0 -420px, 0 -420px, 0 -420px; }
+  to   { background-position: 60px 420px, -40px 420px, 30px 420px, -70px 420px, 50px 420px; }
+}
+html[data-theme="sakura"] .card,
+html[data-theme="sakura"] #nav { border-color: #4a2a4f; }
+html[data-theme="sakura"] .brand b { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* ---------------------------------------------------------------------
+   4. ONI (anime shonen vermelho/preto)
+   --------------------------------------------------------------------- */
+html[data-theme="oni"] {
+  --bg: #100609;
+  --nav: #180a0e;
+  --panel: #1e0c11;
+  --panel2: #2a1017;
+  --line: #4a1620;
+  --txt: #ffe9e6;
+  --mut: #c08d8a;
+  --blue: #e01e2b;
+  --blue2: #a8121d;
+  --vio: #ff3b30;
+  --green: #ffb03a;
+  --red: #ff2d2d;
+  --coin: #ffb03a;
+  --coin2: #a86a10;
+  --cyan: #ff7a5c;
+  --shadow: 0 18px 44px #2a000066;
+  --grad: linear-gradient(135deg, #ff3b30, #7a0b12);
+  color-scheme: dark;
+}
+html[data-theme="oni"] body {
+  background:
+    radial-gradient(1000px 560px at 85% -15%, #ff3b3022, transparent),
+    radial-gradient(700px 420px at -10% 110%, #7a0b1233, transparent),
+    var(--bg);
+}
+html[data-theme="oni"] body::after {
+  background-image:
+    repeating-linear-gradient(115deg, #ff3b3014 0 2px, transparent 2px 26px),
+    radial-gradient(900px 400px at 70% 0%, #ff3b301a, transparent 70%);
+  background-size: 100% 100%, 100% 100%;
+}
+html[data-theme="oni"] .pri { background: linear-gradient(135deg, #ff3b30, #a8121d); border-color: #ff3b30; box-shadow: 0 8px 22px #ff3b3055; }
+html[data-theme="oni"] .brand b { letter-spacing: .06em; text-shadow: 0 0 18px #ff3b3077; }
+
+/* ---------------------------------------------------------------------
+   5. ARCADE (retro pixel/CRT)
+   --------------------------------------------------------------------- */
+html[data-theme="arcade"] {
+  --bg: #05030c;
+  --nav: #0b0618;
+  --panel: #100a20;
+  --panel2: #170f2e;
+  --line: #2c1a52;
+  --txt: #f6f0ff;
+  --mut: #9a86c9;
+  --blue: #00e5ff;
+  --blue2: #00a6bb;
+  --vio: #ff2fd0;
+  --green: #39ff88;
+  --red: #ff3860;
+  --coin: #ffe23c;
+  --coin2: #a89000;
+  --cyan: #00e5ff;
+  --shadow: 0 0 0 2px #ff2fd022, 0 16px 40px #00000088;
+  --grad: linear-gradient(135deg, #ff2fd0, #00e5ff);
+  color-scheme: dark;
+  font-family: ui-monospace, "Cascadia Mono", "Consolas", monospace;
+}
+html[data-theme="arcade"] body {
+  background:
+    radial-gradient(900px 500px at 70% -10%, #ff2fd018, transparent),
+    var(--bg);
+}
+html[data-theme="arcade"] body::after {
+  background-image:
+    repeating-linear-gradient(to bottom, #00000055 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(to right, #ffffff06 0 1px, transparent 1px 4px);
+  mix-blend-mode: overlay;
+  opacity: .55;
+}
+html[data-theme="arcade"] .card,
+html[data-theme="arcade"] #nav,
+html[data-theme="arcade"] .modal {
+  border-radius: 4px;
+  border-width: 2px;
+}
+html[data-theme="arcade"] .pri,
+html[data-theme="arcade"] button {
+  border-radius: 3px;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+html[data-theme="arcade"] .brand b { text-shadow: 2px 0 #ff2fd0, -2px 0 #00e5ff; }
+
+/* ---------------------------------------------------------------------
+   6. MATRIX (hacker verde)
+   --------------------------------------------------------------------- */
+html[data-theme="matrix"] {
+  --bg: #020a05;
+  --nav: #04120a;
+  --panel: #05170d;
+  --panel2: #072012;
+  --line: #0c3a1e;
+  --txt: #d8ffe6;
+  --mut: #6fbf8c;
+  --blue: #00c853;
+  --blue2: #00873a;
+  --vio: #00ff6a;
+  --green: #00ff6a;
+  --red: #ff4f4f;
+  --coin: #b6ff5c;
+  --coin2: #6f9e00;
+  --cyan: #35ffd0;
+  --shadow: 0 0 0 1px #00ff6a22, 0 16px 40px #000000aa;
+  --grad: linear-gradient(135deg, #00ff6a, #007a33);
+  color-scheme: dark;
+  font-family: ui-monospace, "Cascadia Mono", "Consolas", monospace;
+}
+html[data-theme="matrix"] body {
+  background:
+    radial-gradient(900px 520px at 70% -10%, #00ff6a14, transparent),
+    var(--bg);
+}
+html[data-theme="matrix"] body::after {
+  background-image:
+    repeating-linear-gradient(90deg, #00ff6a10 0 1px, transparent 1px 18px),
+    repeating-linear-gradient(0deg, #00ff6a0a 0 1px, transparent 1px 18px);
+  mask-image: linear-gradient(180deg, #000 0%, #000 60%, transparent 100%);
+  animation: matrix-drift 18s linear infinite;
+  opacity: .8;
+}
+@keyframes matrix-drift { to { background-position: 0 180px, 0 180px; } }
+html[data-theme="matrix"] .brand b { text-shadow: 0 0 14px #00ff6a88; }
+html[data-theme="matrix"] .pri { background: #00ff6a; border-color: #00ff6a; color: #02150a; box-shadow: 0 0 22px #00ff6a44; }
+
+/* ---------------------------------------------------------------------
+   7. TERMINAL (âmbar mono)
+   --------------------------------------------------------------------- */
+html[data-theme="terminal"] {
+  --bg: #0a0803;
+  --nav: #100d05;
+  --panel: #141008;
+  --panel2: #1c170b;
+  --line: #3a2f12;
+  --txt: #ffe8b0;
+  --mut: #b39a63;
+  --blue: #ffb000;
+  --blue2: #c98700;
+  --vio: #ffb000;
+  --green: #7cf29a;
+  --red: #ff6b4a;
+  --coin: #ffd166;
+  --coin2: #a8892f;
+  --cyan: #ffd166;
+  --shadow: 0 0 0 1px #ffb00022, 0 16px 40px #000000aa;
+  --grad: linear-gradient(135deg, #ffd166, #c98700);
+  color-scheme: dark;
+  font-family: ui-monospace, "Cascadia Mono", "Consolas", monospace;
+}
+html[data-theme="terminal"] body {
+  background:
+    radial-gradient(900px 520px at 70% -10%, #ffb00012, transparent),
+    var(--bg);
+}
+html[data-theme="terminal"] body::after {
+  background-image: repeating-linear-gradient(to bottom, #00000044 0 1px, transparent 1px 3px);
+  opacity: .5;
+  animation: term-flicker 7s steps(2) infinite;
+}
+@keyframes term-flicker { 0%,100% { opacity: .5 } 48% { opacity: .42 } 50% { opacity: .58 } 52% { opacity: .44 } }
+html[data-theme="terminal"] .brand b { text-shadow: 0 0 16px #ffb00066; }
+html[data-theme="terminal"] .pri { background: #ffb000; border-color: #ffb000; color: #120c00; }
+
+/* ---------------------------------------------------------------------
+   8. VAPOR (synthwave)
+   --------------------------------------------------------------------- */
+html[data-theme="vapor"] {
+  --bg: #12002b;
+  --nav: #1a0736;
+  --panel: #220a45;
+  --panel2: #2c0f56;
+  --line: #4a2180;
+  --txt: #fff0ff;
+  --mut: #b9a0e0;
+  --blue: #00d9ff;
+  --blue2: #0090b0;
+  --vio: #ff4fd8;
+  --green: #5cffd6;
+  --red: #ff4f8b;
+  --coin: #ffe45e;
+  --coin2: #b39a00;
+  --cyan: #00d9ff;
+  --shadow: 0 0 0 1px #ff4fd822, 0 18px 44px #1a003388;
+  --grad: linear-gradient(135deg, #ff4fd8, #00d9ff);
+  color-scheme: dark;
+}
+html[data-theme="vapor"] body {
+  background:
+    radial-gradient(900px 520px at 70% -10%, #ff4fd826, transparent),
+    radial-gradient(700px 420px at 0% 110%, #00d9ff1f, transparent),
+    var(--bg);
+}
+html[data-theme="vapor"] body::after {
+  background-image:
+    linear-gradient(180deg, transparent 58%, #ff4fd833 59%, transparent 60%),
+    repeating-linear-gradient(to right, #00d9ff22 0 1px, transparent 1px 60px),
+    repeating-linear-gradient(to bottom, #ff4fd81a 0 1px, transparent 1px 34px);
+  background-size: 100% 100%, 100% 100%, 100% 100%;
+  mask-image: linear-gradient(180deg, transparent 55%, #000 100%);
+  opacity: .9;
+}
+html[data-theme="vapor"] .brand b {
+  background: linear-gradient(180deg, #fff 0%, #ff4fd8 55%, #00d9ff 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 14px #ff4fd855);
+}
+
+/* ---------------------------------------------------------------------
+   respeitar quem prefere menos animação
+   --------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  html body::after { animation: none !important; }
+}
+
+/* fonte monoespaçada dos temas retrô/hacker (o body define Inter) */
+html[data-theme="arcade"] body,
+html[data-theme="matrix"] body,
+html[data-theme="terminal"] body {
+  font-family: ui-monospace, "Cascadia Mono", "Consolas", monospace;
+}
+html[data-theme="arcade"] button,
+html[data-theme="arcade"] input,
+html[data-theme="matrix"] button,
+html[data-theme="matrix"] input,
+html[data-theme="terminal"] button,
+html[data-theme="terminal"] input {
+  font-family: inherit;
+}

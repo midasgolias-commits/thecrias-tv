@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Crias TV</title>
+<style>
+  body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0d0e11;color:#efeff1;font-family:"Segoe UI",system-ui,sans-serif}
+  .box{text-align:center;padding:24px}
+  a{color:#8b6bff}
+</style>
+</head>
+<body>
+<div class="box">
+  <p>Abrindo o The Crias TV…</p>
+  <p><a id="go" href="./">Continuar</a></p>
+</div>
+<script>
+  (function () {
+    var path = location.pathname || "/";
+    var m = path.match(/\/convite\/([A-Za-z0-9_-]{4,40})\/?$/);
+    /* páginas de projeto no GitHub Pages vivem em /thecrias-tv/.
+       qualquer outro caminho desconhecido volta para a raiz do site,
+       em vez de recarregar o próprio 404 para sempre. */
+    var base = /(^|\.)midasgolias-commits\.github\.io$/.test(location.hostname) ? "/thecrias-tv/" : "/";
+    if (m) {
+      location.replace(base + "?convite=" + encodeURIComponent(m[1]));
+    } else {
+      document.getElementById("go").href = base;
+      location.replace(base);
+    }
+  })();
+</script>
+</body>
+</html>
