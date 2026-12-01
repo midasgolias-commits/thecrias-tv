@@ -1,7 +1,7 @@
-/* =====================================================================
-   The Crias TV — camada "Discord": trilho de servidores, lista de canais,
-   chat de canal, lista de membros, cargos e configurações do servidor.
-   Carregado depois do CSS da página, então pode ajustar o layout base.
+﻿/* =====================================================================
+   The Crias TV â€” camada "Discord": trilho de servidores, lista de canais,
+   chat de canal, lista de membros, cargos e configuraÃ§Ãµes do servidor.
+   Carregado depois do CSS da pÃ¡gina, entÃ£o pode ajustar o layout base.
    ===================================================================== */
 
 /* ---- layout: trilho de servidores (72px) + coluna de canais (240px) --- */
@@ -97,7 +97,7 @@ body.inroom #app { grid-template-columns: 72px 240px minmax(0, 1fr); }
 #nav.tcs-srv #chanWrap { display: flex; }
 
 /* No modo social a sidebar inteira vira a coluna do Discord:
-   trilho escuro, header colado no topo e rodapé plano. */
+   trilho escuro, header colado no topo e rodapÃ© plano. */
 #nav.tcs-srv,
 #nav.tcs-dm {
   background: #2b2d31;
@@ -187,7 +187,7 @@ body.inroom #app { grid-template-columns: 72px 240px minmax(0, 1fr); }
 .ch .cnt { font-size: 10px; font-weight: 800; color: var(--mut); background: #ffffff12; border-radius: 99px; padding: 1px 6px; }
 .ch .badge { width: 7px; height: 7px; border-radius: 50%; background: var(--red); flex: none; }
 
-/* ---- visão do canal de texto ----------------------------------------- */
+/* ---- visÃ£o do canal de texto ----------------------------------------- */
 body.tcs-chat { overflow: hidden; }
 body.tcs-chat #app { height: 100vh; overflow: hidden; }
 body.tcs-chat #center { height: 100vh; min-height: 0; }
@@ -288,7 +288,7 @@ body.tcs-voice #vDock { display: flex; }
 .fRow .acts button { padding: 6px 12px; font-size: 12.5px; }
 .fRow .acts button.dng { border-color: #ff4f6d55; color: #ff9aab; }
 
-/* ---- modal de configurações do servidor ------------------------------ */
+/* ---- modal de configuraÃ§Ãµes do servidor ------------------------------ */
 .tcsModal {
   width: min(860px, 100%);
   max-height: min(88vh, 760px);
@@ -347,7 +347,7 @@ body.tcs-voice #vDock { display: flex; }
 .tcsBadge { display: inline-block; font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 99px; background: #ffffff14; color: var(--mut); vertical-align: middle; }
 
 /* =====================================================================
-   TEMAS — seletor no perfil
+   TEMAS â€” seletor no perfil
    ===================================================================== */
 .tgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 10px; }
 .tcard {
@@ -397,7 +397,7 @@ body.tcs-voice #vDock { display: flex; }
 .fRow { flex-wrap: wrap; }
 .fRow .gtag { margin-left: 2px; }
 
-/* cartão da ATIVO AGORA com prévia */
+/* cartÃ£o da ATIVO AGORA com prÃ©via */
 .rc.hasThumb { position: relative; overflow: hidden; min-height: 118px; align-items: flex-end; }
 .rc.hasThumb .rcThumb { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .9; }
 .rc.hasThumb::after {
@@ -408,7 +408,7 @@ body.tcs-voice #vDock { display: flex; }
 .rc.hasThumb .t b { color: #fff; text-shadow: 0 2px 8px #000; }
 
 /* =====================================================================
-   EDITOR DE PERFIL — banner + cor do nome
+   EDITOR DE PERFIL â€” banner + cor do nome
    ===================================================================== */
 .pbanner {
   height: 0;
@@ -466,7 +466,7 @@ body.tcs-voice #vDock { display: flex; }
 .swc { display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #0a0f24; }
 
 /* =====================================================================
-   CRIAR CANAL — modal no estilo Discord
+   CRIAR CANAL â€” modal no estilo Discord
    ===================================================================== */
 .dcModal {
   width: min(560px, 96vw);
@@ -635,7 +635,7 @@ body.tcs-voice #vDock { display: flex; }
 .dmWho small { font-size:11.5px; color:var(--mut); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .dmEmpty { color:var(--mut); font-size:12.5px; line-height:1.5; padding:14px 10px; text-align:center; }
 
-/* cabeçalho e abas */
+/* cabeÃ§alho e abas */
 .socHead { padding:0 20px; gap:0; flex-wrap:nowrap; align-items:stretch; min-height:52px; }
 .frTitle { display:flex; align-items:center; gap:10px; padding-right:14px; flex:none; }
 .frTitle svg { width:22px; height:22px; color:var(--mut); }
@@ -756,14 +756,14 @@ body.tcs-voice #vDock { display: flex; }
 .appCard small { color: var(--mut); font-size: 12px; }
 .plOpts { display: flex; flex-direction: column; gap: 8px; }
 
-/* gravação de voz */
+/* gravaÃ§Ã£o de voz */
 .vrBody { align-items: center; text-align: center; }
 .vrDot { width: 14px; height: 14px; border-radius: 50%; background: var(--red); animation: vrPulse 1s infinite; }
 .vrBody b { font-size: 28px; font-variant-numeric: tabular-nums; }
 @keyframes vrPulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .4; transform: scale(.8); } }
 
 /* =====================================================================
-   SIDEBAR ESTILO DISCORD — cabeçalho, canais e voz
+   SIDEBAR ESTILO DISCORD â€” cabeÃ§alho, canais e voz
    ===================================================================== */
 .srvHead {
   height: 48px;
@@ -1075,10 +1075,74 @@ body.tcs-voice #vDock { display: flex; }
 .srvEvent b { font-size: 13px; font-weight: 600; color: #f2f3f5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .srvEvent small { font-size: 11px; color: #b5bac1; }
 
-/* notificações */
+/* notificaÃ§Ãµes */
 .notifOpt { display: flex; align-items: flex-start; gap: 10px; padding: 10px; border-radius: 6px; cursor: pointer; }
 .notifOpt:hover { background: #35373c; }
 .notifOpt input { width: auto; flex: none; margin-top: 2px; accent-color: #5865f2; }
 .notifOpt span { display: flex; flex-direction: column; gap: 2px; }
 .notifOpt b { font-size: 14px; }
 .notifOpt small { font-size: 12px; color: #b5bac1; }
+
+/* ---- convite rapido da call (pessoa+) ---- */
+.vvActions .vvIco { display:grid; place-items:center; width:34px; padding:0; }
+.vvActions .vvIco svg { width:18px; height:18px; }
+.ch .chInv { display:none; place-items:center; width:20px; height:20px; padding:0; border:0; border-radius:4px; background:transparent; color:#b5bac1; cursor:pointer; flex:none; }
+.ch:hover .chInv, .ch.on .chInv { display:grid; }
+.ch .chInv:hover { background:#ffffff1a; color:#efeff1; }
+.ch .chInv svg { width:16px; height:16px; opacity:1; }
+.modalbg > .card.voiceInvite { width:min(460px,100%); max-height:min(78vh,640px); padding:0; gap:0; overflow:hidden; display:flex; flex-direction:column; }
+.viHead { display:flex; align-items:flex-start; gap:12px; padding:20px 20px 12px; position:relative; }
+.viChIcon { display:grid; place-items:center; width:40px; height:40px; border-radius:50%; background:#1e1f22; color:#b5bac1; flex:none; }
+.viChIcon svg { width:20px; height:20px; }
+.viHeadTx { min-width:0; padding-right:22px; }
+.viHeadTx h3 { margin:0; font-size:18px; line-height:1.25; }
+.viHeadTx h3 b { color:#fff; }
+.viHeadTx p { margin:3px 0 0; font-size:13px; }
+.viX { position:absolute; top:12px; right:12px; width:28px; height:28px; border:0; border-radius:6px; background:transparent; color:#b5bac1; font-size:20px; line-height:1; cursor:pointer; }
+.viX:hover { background:#35373c; color:#fff; }
+.voiceInvite .viSearch { display:flex; align-items:center; gap:8px; margin:0 20px 10px; padding:0 10px; border-radius:5px; background:#1e1f22; }
+.voiceInvite .viSearch svg { width:16px; height:16px; color:#949ba4; flex:none; }
+.voiceInvite .viSearch input { flex:1; width:100%; padding:9px 0; border:0; background:transparent; color:#efeff1; outline:none; font-size:14px; }
+.viList { flex:1; min-height:120px; overflow:auto; padding:0 12px 8px; }
+.viRow { display:flex; align-items:center; gap:10px; padding:8px; border-radius:6px; }
+.viRow:hover { background:#35373c; }
+.viAv { position:relative; display:inline-flex; flex:none; }
+.viDot { position:absolute; right:-2px; bottom:-2px; width:11px; height:11px; border:2px solid #242429; border-radius:50%; background:#80848e; }
+.viDot.on { background:#23a55a; }
+.viDot.idle { background:#f0b232; }
+.viDot.dnd { background:#f23f43; }
+.viDot.off { background:#80848e; }
+.viWho { flex:1; min-width:0; display:flex; flex-direction:column; }
+.viWho b { font-size:14px; color:#f2f3f5; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.viWho small { font-size:12px; color:#b5bac1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.viBtn { flex:none; height:30px; padding:0 12px; border:0; border-radius:4px; background:#5865f2; color:#fff; font-size:13px; font-weight:700; cursor:pointer; }
+.viBtn:hover { background:#4752c4; }
+.viBtn:disabled { opacity:.65; cursor:default; }
+.viBtn.ok { background:#248046; }
+.viEmpty { padding:22px 12px; text-align:center; color:#949ba4; font-size:13px; }
+.viLinkBox { border-top:1px solid #2c2d32; padding:14px 20px 18px; display:flex; flex-direction:column; gap:6px; background:#1e1f22; }
+.viLinkBox label { font-size:12px; font-weight:700; color:#b5bac1; text-transform:uppercase; letter-spacing:.02em; }
+.voiceInvite .viLinkRow { display:flex; gap:8px; }
+.voiceInvite .viLinkRow input { flex:1; min-width:0; padding:9px 10px; border:1px solid #2c2d32; border-radius:4px; background:#242429; color:#dbdee1; font-size:12.5px; font-family:ui-monospace,Consolas,monospace; }
+.voiceInvite .viLinkRow button { flex:none; height:36px; padding:0 14px; border:0; border-radius:4px; background:#e3e4e8; color:#111113; font-weight:700; cursor:pointer; }
+.viLinkRow button:hover { background:#fff; }
+.viLinkBox small { font-size:11.5px; }
+@media(max-height:620px){ .viList { min-height:80px; } }
+
+/* ---- animacao de voz: onda + pulso ---- */
+.vMem .vWave { display:none; align-items:flex-end; justify-content:center; gap:2px; width:12px; height:18px; flex:none; }
+.vMem.speaking .vWave { display:flex; }
+.vMem .vWave i, .vvWave i { display:block; width:3px; border-radius:99px; background:#23a55a; animation:tcWave .9s ease-in-out infinite; }
+.vMem .vWave i:nth-child(1), .vvWave i:nth-child(1) { height:35%; animation-delay:-.25s; }
+.vMem .vWave i:nth-child(2), .vvWave i:nth-child(2) { height:100%; animation-delay:-.05s; }
+.vMem .vWave i:nth-child(3), .vvWave i:nth-child(3) { height:60%; animation-delay:-.15s; }
+.vvWave i:nth-child(4) { height:80%; animation-delay:-.35s; }
+@keyframes tcWave { 0%,100% { transform:scaleY(.35); } 50% { transform:scaleY(1); } }
+.vMem.speaking .av { box-shadow:0 0 0 2px #23a55a, 0 0 10px #23a55a66; }
+.vvAvRow { display:flex; align-items:center; gap:8px; }
+.vvWave { display:none; align-items:flex-end; gap:2px; height:24px; width:16px; flex:none; }
+.vvPerson.speaking .vvWave { display:flex; }
+.vvPerson.speaking .vvAv::after { content:""; position:absolute; inset:-4px; border-radius:50%; border:2px solid #23a55a; box-shadow:0 0 12px #23a55a88; animation:tcPulse 1.4s ease-in-out infinite; pointer-events:none; }
+@keyframes tcPulse { 0%,100% { transform:scale(1); opacity:.75; } 50% { transform:scale(1.06); opacity:1; } }
+.vvPerson.speaking .vvSub { color:#23a55a; font-weight:700; }
+

@@ -38,6 +38,7 @@
     outgoing: [],
     servers: [],
     dms: [],
+    presence: [],
     srv: null,
     ch: null,
     mode: 'home', // home | text | dm | voice | friends
@@ -87,6 +88,12 @@
     if (!r.ok) {
       const e = new Error(data.error || 'Erro ' + r.status);
       e.status = r.status;
+      e.data = data;
+      e.needVerify = !!data.needVerify;
+      e.email = data.email || '';
+      e.name = data.name || '';
+      e.tag = data.tag || '';
+      e.wait = Number(data.wait) || 0;
       throw e;
     }
     return data;
@@ -252,7 +259,7 @@
         if (first) openText(first);
       }
     }
-    if (d.room) {
+    if (d.room && !(d.server && d.channelId)) {
       try { joinRoom(d.room); } catch {}
     }
     clearInviteParams();
@@ -340,6 +347,164 @@
   }
 
 
+  /* ------------------------------------------------------------------ */
+  /* convite rápido para a call (estilo Discord)                         */
+  /* ------------------------------------------------------------------ */
+  function voiceRoomName(ch) {
+    if (!S.srv || !ch) return '';
+    return 'srv' + String(S.srv.id).replace(/[^a-z0-9]/gi, '') + String(ch.id).replace(/[^a-z0-9]/gi, '');
+  }
+
+  function openVoiceInvite(ch) {
+    if (!S.me) return authModal('login');
+    if (!S.srv) return;
+    ch = ch || (S.srv.channels || []).find((c) => c.id === S.voiceCh);
+    if (!ch) return say('Entre num canal de voz primeiro.');
+    if (el('voiceInvite')) el('voiceInvite').remove();
+
+    const presence = new Map((S.presence || []).map((u) => [u.uid, u]));
+    const people = [];
+    const seen = new Set();
+    const add = (u, friend) => {
+      if (!u || !u.id || u.id === S.me.id || seen.has(u.id)) return;
+      seen.add(u.id);
+      people.push({ u, friend });
+    };
+    const rank = (u) => {
+      const p = presence.get(u.id);
+      if (!p) return 5;
+      if (p.status === 'idle') return 1;
+      if (p.status === 'dnd') return 2;
+      return 0;
+    };
+    const order = (a, b) => rank(a) - rank(b) || String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR');
+    (S.friends || []).slice().sort(order).forEach((f) => add(f, true));
+    (S.srv.members || []).slice().sort(order).forEach((m) => add(m, false));
+
+    const bg = document.createElement('div');
+    bg.id = 'voiceInvite';
+    bg.className = 'modalbg';
+    bg.innerHTML = `<div class="card modal voiceInvite">
+      <div class="viHead">
+        <span class="viChIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg></span>
+        <div class="viHeadTx"><h3>Convidar para <b>${esc(ch.name)}</b></h3><p class="muted">Chame amigos ou membros do servidor para entrar na call.</p></div>
+        <button type="button" class="viX" id="viClose" aria-label="Fechar">×</button>
+      </div>
+      <div class="viSearch">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+        <input id="viSearch" placeholder="Buscar amigos ou membros" autocomplete="off">
+      </div>
+      <div class="viList" id="viList"></div>
+      <div class="viLinkBox">
+        <label for="viLink">Link do canal</label>
+        <div class="viLinkRow">
+          <input id="viLink" readonly value="" placeholder="Gerando link…">
+          <button type="button" id="viCopy">Copiar</button>
+        </div>
+        <small class="muted" id="viHint">Quem abrir o link entra no servidor e cai direto nesse canal de voz.</small>
+      </div>
+    </div>`;
+    document.body.appendChild(bg);
+
+    let link = '';
+    let linkPromise = null;
+    const ensureLink = () => {
+      if (link) return Promise.resolve(link);
+      if (!linkPromise) {
+        linkPromise = createInvite({
+          kind: 'sala',
+          target: voiceRoomName(ch),
+          serverId: S.srv && S.srv.id,
+          channelId: ch.id,
+          expiresIn: 864e5,
+          maxUses: 0
+        }).then((inv) => {
+          link = inv.url;
+          const inp = el('viLink');
+          if (inp) inp.value = link;
+          return link;
+        }).catch((e) => {
+          linkPromise = null;
+          const hint = el('viHint');
+          if (hint) hint.textContent = e.message || 'Não consegui gerar o link agora.';
+          throw e;
+        });
+      }
+      return linkPromise;
+    };
+
+    const renderList = () => {
+      const box = el('viList');
+      if (!box) return;
+      const q = (el('viSearch').value || '').trim().toLowerCase();
+      const list = people.filter(({ u }) => !q || ((u.name || '') + ' ' + (u.tag || '')).toLowerCase().includes(q));
+      if (!list.length) {
+        box.innerHTML = `<div class="viEmpty">${q ? 'Ninguém com esse nome.' : 'Nenhum amigo ou membro para convidar ainda.'}</div>`;
+        return;
+      }
+      box.innerHTML = list.map(({ u, friend }, i) => {
+        const p = presence.get(u.id);
+        const st = p ? (p.status || 'online') : 'offline';
+        const dot = st === 'idle' ? 'idle' : st === 'dnd' ? 'dnd' : p ? 'on' : 'off';
+        const sub = p
+          ? (st === 'idle' ? 'Ausente' : st === 'dnd' ? 'Não perturbe' : p.live ? 'Transmitindo agora' : p.vch ? 'Em um canal de voz' : 'Disponível')
+          : (friend ? 'Amigo · offline' : 'Membro do servidor');
+        return `<div class="viRow">
+          <span class="viAv">${avHTML(u, 36)}<i class="viDot ${dot}"></i></span>
+          <span class="viWho"><b>${esc(u.name)}</b><small>#${esc(u.tag || '')}${sub ? ' · ' + esc(sub) : ''}</small></span>
+          <button type="button" class="viBtn" data-vi="${i}">Convidar</button>
+        </div>`;
+      }).join('');
+      box.querySelectorAll('[data-vi]').forEach((b) => {
+        const item = list[+b.dataset.vi];
+        b.onclick = async () => {
+          const u = item.u;
+          b.disabled = true;
+          b.textContent = 'Enviando…';
+          try {
+            const url = await ensureLink();
+            await api('/dms/' + u.id + '/messages', {
+              method: 'POST',
+              body: { text: `🎧 Bora entrar na call de ${S.srv.name} — #${ch.name}?\n${url}` }
+            });
+            b.textContent = 'Convidado ✓';
+            b.classList.add('ok');
+            say('Convite enviado para ' + u.name + '.');
+          } catch (e) {
+            b.disabled = false;
+            b.textContent = 'Convidar';
+            say(e.message || 'Não consegui enviar o convite.');
+          }
+        };
+      });
+    };
+
+    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    const close = () => {
+      document.removeEventListener('keydown', onKey);
+      bg.remove();
+    };
+    bg.onclick = (e) => { if (e.target === bg) close(); };
+    el('viClose').onclick = close;
+    document.addEventListener('keydown', onKey);
+    el('viSearch').oninput = renderList;
+    el('viSearch').onkeydown = (e) => { if (e.key === 'Escape') close(); };
+    el('viCopy').onclick = async () => {
+      const btn = el('viCopy');
+      btn.disabled = true;
+      try {
+        const url = await ensureLink();
+        try { await navigator.clipboard.writeText(url); say('Link copiado!'); }
+        catch { const inp = el('viLink'); if (inp) { inp.select(); document.execCommand && document.execCommand('copy'); say('Link copiado!'); } }
+      } catch {}
+      btn.disabled = false;
+    };
+    renderList();
+    setTimeout(() => { const s = el('viSearch'); if (s) s.focus(); }, 60);
+    ensureLink().catch(() => {});
+  }
+
+
   function hueOf(n) {
     try { if (typeof hue === 'function') return hue(n || '?'); } catch {}
     return '#8b6bff';
@@ -363,6 +528,111 @@
   /* ------------------------------------------------------------------ */
   /* login / conta                                                       */
   /* ------------------------------------------------------------------ */
+  async function finishAuth(d, opts) {
+    opts = opts || {};
+    S.token = d.token;
+    tokenStore.set(d.token);
+    S.me = d.user;
+    syncPoints();
+    const a = el('socAuth');
+    if (a) a.remove();
+    await refreshAll();
+    startPoints();
+    try { window.dispatchEvent(new CustomEvent('crias:auth', { detail: { user: S.me } })); } catch {}
+    if (opts.isNew) say('Conta criada: ' + d.user.name + '#' + d.user.tag);
+    else if (opts.verified) say('E-mail confirmado. Bem-vindo, ' + d.user.name + '!');
+    if (pendingInvite) {
+      const invite = pendingInvite;
+      pendingInvite = '';
+      try { await joinInvite(invite); } catch (e) { say(e.message); }
+    }
+  }
+
+  function verifyModal(opts) {
+    opts = opts || {};
+    const email = String(opts.email || '');
+    if (el('socAuth')) el('socAuth').remove();
+    const bg = document.createElement('div');
+    bg.id = 'socAuth';
+    bg.innerHTML = `
+      <div class="card">
+        <h2>Confirme seu e-mail</h2>
+        <p>Enviamos um código de 6 dígitos para <b id="vfMail"></b>. Ele vale por 20 minutos.</p>
+        <input id="vfCode" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code" style="text-align:center;font-size:26px;letter-spacing:10px;font-weight:700">
+        <div class="err" id="vfErr"></div>
+        <button class="pri" id="vfGo">Confirmar e entrar</button>
+        <button class="ghost" id="vfResend">Reenviar código</button>
+        <button class="ghost" id="vfBack">Voltar</button>
+      </div>`;
+    document.body.appendChild(bg);
+    el('vfMail').textContent = email;
+    const err = (m) => { const e = el('vfErr'); if (e) e.textContent = m || ''; };
+    let wait = 0;
+    let timer = 0;
+    const tick = () => {
+      const b = el('vfResend');
+      if (!b) { clearInterval(timer); return; }
+      if (wait > 0) {
+        b.disabled = true;
+        b.textContent = 'Reenviar em ' + wait + 's';
+        wait--;
+      } else {
+        b.disabled = false;
+        b.textContent = 'Reenviar código';
+      }
+    };
+    const startWait = (s) => {
+      wait = Math.max(0, Number(s) || 0);
+      clearInterval(timer);
+      tick();
+      timer = setInterval(tick, 1000);
+    };
+    const submit = async () => {
+      const code = (el('vfCode').value || '').replace(/\D/g, '');
+      if (code.length !== 6) return err('Digite os 6 dígitos do código.');
+      const btn = el('vfGo');
+      btn.disabled = true;
+      btn.textContent = 'Confirmando…';
+      try {
+        const d = await api('/verify-email', { method: 'POST', body: { email, code } });
+        clearInterval(timer);
+        await finishAuth(d, { verified: true, isNew: !!opts.isNew });
+      } catch (e) {
+        err(e.message);
+        if (el('vfGo')) {
+          btn.disabled = false;
+          btn.textContent = 'Confirmar e entrar';
+        }
+        if (e.status === 410 || e.status === 429) startWait(0);
+      }
+    };
+    el('vfGo').onclick = submit;
+    el('vfCode').onkeydown = (e) => { if (e.key === 'Enter') submit(); };
+    el('vfCode').oninput = (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); };
+    el('vfResend').onclick = async () => {
+      const b = el('vfResend');
+      if (b.disabled) return;
+      b.disabled = true;
+      b.textContent = 'Enviando…';
+      try {
+        const d = await api('/resend-code', { method: 'POST', body: { email } });
+        err('');
+        say('Código enviado de novo para ' + email + '.');
+        startWait(d.wait || 60);
+      } catch (e) {
+        err(e.message);
+        if (e.wait) startWait(e.wait);
+        else if (el('vfResend')) {
+          b.disabled = false;
+          b.textContent = 'Reenviar código';
+        }
+      }
+    };
+    el('vfBack').onclick = () => { clearInterval(timer); bg.remove(); authModal('login'); };
+    bg.onclick = (e) => { if (e.target === bg) { clearInterval(timer); bg.remove(); } };
+    setTimeout(() => { const c = el('vfCode'); if (c) c.focus(); }, 60);
+  }
+
   function authModal(mode) {
     if (el('socAuth')) el('socAuth').remove();
     const reg = mode === 'register';
@@ -372,11 +642,13 @@
       <div class="card">
         <h2>${reg ? 'Criar sua conta' : 'Entrar na sua conta'}</h2>
         <p>${reg
-          ? 'Sua conta guarda seus amigos, servidores e mensagens. A tag (#0000) é criada sozinha.'
+          ? 'Sua conta guarda seus amigos, servidores e mensagens. Vamos enviar um código de confirmação pro seu e-mail.'
           : 'Use o nome e a tag que aparecem no seu perfil.'}</p>
         <input id="auName" placeholder="Seu nome" maxlength="20" autocomplete="username">
-        ${reg ? '' : '<div class="two"><input id="auTag" placeholder="tag" maxlength="4" inputmode="numeric" autocomplete="off"></div>'}
-        <input id="auPass" type="password" placeholder="Senha (6+ caracteres)" autocomplete="current-password">
+        ${reg
+          ? '<input id="auEmail" type="email" placeholder="Seu e-mail" maxlength="120" autocomplete="email">'
+          : '<div class="two"><input id="auTag" placeholder="tag" maxlength="4" inputmode="numeric" autocomplete="off"></div>'}
+        <input id="auPass" type="password" placeholder="Senha (6+ caracteres)" autocomplete="${reg ? 'new-password' : 'current-password'}">
         <div class="err" id="auErr"></div>
         <button class="pri" id="auGo">${reg ? 'Criar conta' : 'Entrar'}</button>
         <button class="ghost" id="auSwap">${reg ? 'Já tenho conta — entrar' : 'Não tenho conta — criar'}</button>
@@ -389,34 +661,34 @@
       const name = (el('auName').value || '').trim();
       const pass = el('auPass').value || '';
       const tag = reg ? '' : (el('auTag').value || '').trim();
+      const email = reg ? (el('auEmail').value || '').trim() : '';
       if (name.length < 3) return err('Nome muito curto.');
+      if (reg && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return err('Digite um e-mail válido.');
       if (pass.length < 6) return err('Senha precisa de 6 caracteres.');
       const btn = el('auGo');
       btn.disabled = true;
       btn.textContent = 'Aguarde…';
       try {
         const code = (typeof MYCODE !== 'undefined' && MYCODE) || '';
-        const d = await api(reg ? '/register' : '/login', { method: 'POST', body: { name, tag, pass, code } });
-        S.token = d.token;
-        tokenStore.set(d.token);
-        S.me = d.user;
-        syncPoints();
-        bg.remove();
-        await refreshAll();
-        startPoints();
-        try { window.dispatchEvent(new CustomEvent('crias:auth', { detail: { user: S.me } })); } catch {}
-        if (reg) {
-          say('Conta criada: ' + d.user.name + '#' + d.user.tag);
+        const d = await api(reg ? '/register' : '/login', { method: 'POST', body: { name, tag, pass, code, email } });
+        if (d.needVerify) {
+          bg.remove();
+          say('Código enviado para ' + d.email + '.');
+          verifyModal({ email: d.email, name: d.name, tag: d.tag, isNew: true });
+          return;
         }
-        if (pendingInvite) {
-          const invite = pendingInvite;
-          pendingInvite = '';
-          try { await joinInvite(invite); } catch (e) { say(e.message); }
-        }
+        await finishAuth(d, { isNew: reg });
       } catch (e) {
+        if (e.needVerify) {
+          bg.remove();
+          verifyModal({ email: e.email, name: e.name, tag: e.tag, isNew: false });
+          return;
+        }
         err(e.message);
-        btn.disabled = false;
-        btn.textContent = reg ? 'Criar conta' : 'Entrar';
+        if (el('auGo')) {
+          btn.disabled = false;
+          btn.textContent = reg ? 'Criar conta' : 'Entrar';
+        }
       }
     };
 
@@ -440,6 +712,7 @@
     S.srv = null;
     S.ch = null;
     try { stopPoll(); } catch {}
+    try { stopPresenceSync(); } catch {}
     try { localStorage.removeItem('tc_user'); } catch {}
     try { user = null; } catch {}
     try { const np = document.getElementById('nickPrompt'); if (np) np.remove(); } catch {}
@@ -496,6 +769,95 @@
     } catch {}
   }
 
+  /* ------------------------------------------------------------------ */
+  /* presença no servidor (não depende do P2P)                          */
+  /* ------------------------------------------------------------------ */
+  let presenceTimer = 0;
+  let presenceSig = '';
+  function statusNow() {
+    try { if (typeof window.criasMyStatus === 'function') return window.criasMyStatus(); } catch {}
+    try {
+      const s = store.get('tc_status', 'online');
+      return ['online', 'idle', 'dnd', 'invisible'].includes(s) ? s : 'online';
+    } catch { return 'online'; }
+  }
+  function presenceState() {
+    let live = false, game = '', mute = false, srv = '', vch = '';
+    try { live = !!(typeof sharing !== 'undefined' && sharing); } catch {}
+    try { srv = (S.srv && S.srv.id) || ''; vch = S.voiceCh || ''; } catch {}
+    try { game = (typeof V !== 'undefined' && V.game) || ''; } catch {}
+    try { mute = !!(typeof V !== 'undefined' && V.muted); } catch {}
+    return { live, room: !!vch, srv, vch, game, mute, status: statusNow() };
+  }
+  async function presenceBeat() {
+    if (!S.me || !S.token) return;
+    try { await api('/presence', { method: 'POST', body: presenceState() }); } catch {}
+  }
+  async function presencePoll() {
+    if (!S.me || !S.token) return;
+    try {
+      const d = await api('/presence');
+      const list = d.online || [];
+      S.presence = list;
+      const stamp = Date.now();
+      if (typeof pres !== 'undefined') {
+        /* quem veio do servidor e sumiu da lista não pode continuar
+           "online" eternamente. presas do P2P (sem _srv) ficam. */
+        Object.keys(pres).forEach((k) => {
+          if (pres[k] && pres[k]._srv && !list.some((u) => u.code === k)) delete pres[k];
+        });
+        list.forEach((u) => {
+          if (!u.code) return;
+          pres[u.code] = Object.assign({}, pres[u.code] || {}, {
+            t: stamp,
+            _srv: true,
+            live: !!u.live,
+            room: !!u.room,
+            g: u.game || '',
+            status: u.status || 'online',
+            srv: u.srv || '',
+            vch: u.vch || '',
+            mute: !!u.mute
+          });
+        });
+        try { savePres(); } catch {}
+      }
+      const sig = list
+        .map((u) => [u.uid, u.status, u.live ? 1 : 0, u.room ? 1 : 0, u.vch, u.mute ? 1 : 0, u.game].join(':'))
+        .sort()
+        .join('|');
+      if (sig !== presenceSig) {
+        presenceSig = sig;
+        try { renderFriends(); } catch {}
+        try { renderMembers(); } catch {}
+        try { renderChannels(); } catch {}
+        try { renderDmList(); } catch {}
+      }
+      if (S.voiceCh) { try { renderVoiceView(); } catch {} }
+    } catch {}
+  }
+  function startPresenceSync() {
+    if (!S.me || !S.token) return;
+    if (!presenceTimer) {
+      presenceTimer = setInterval(() => {
+        if (!document.hidden) presenceBeat();
+        presencePoll();
+      }, 20000);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) { presenceBeat(); presencePoll(); }
+      });
+      window.addEventListener('online', () => { presenceBeat(); presencePoll(); });
+    }
+    presenceBeat();
+    presencePoll();
+  }
+  function stopPresenceSync() {
+    if (presenceTimer) clearInterval(presenceTimer);
+    presenceTimer = 0;
+    presenceSig = '';
+    S.presence = [];
+  }
+
   async function refreshAll() {
     if (!S.token) { renderGuilds(); renderChannels(); return; }
     try {
@@ -527,6 +889,7 @@
       if (S.srv) await reloadServer();
       else renderChannels();
       renderRecentGames();
+      startPresenceSync();
     } catch (e) {
       if (e.status === 401) { signOutLocal(); renderGuilds(); }
     }
@@ -639,8 +1002,8 @@
   /* lista de canais                                                    */
   /* ------------------------------------------------------------------ */
   function voiceMembersFor(chId) {
-    if (!S.voiceCh || S.voiceCh !== chId) return [];
     const out = [];
+    const seen = new Set();
     const add = (p, isMe) => {
       if (!p) return;
       let muted = false;
@@ -650,8 +1013,10 @@
         muted = !!(pub && pub.isMuted);
         live = !!(pubOf(p, LK.Track.Source.ScreenShare) || pubOf(p, LK.Track.Source.Camera));
       } catch {}
+      const id = p.identity || (isMe ? 'me' : '');
+      if (id) seen.add(id);
       out.push({
-        id: p.identity || (isMe ? 'me' : ''),
+        id,
         name: (isMe && S.me && S.me.name) || p.name || p.identity || 'Você',
         avatar: isMe && S.me ? S.me.avatar : '',
         me: isMe,
@@ -659,12 +1024,34 @@
         live
       });
     };
+    const current = !!(S.voiceCh && S.voiceCh === chId);
     try {
-      if (typeof lk !== 'undefined' && lk) {
+      if (current && typeof lk !== 'undefined' && lk) {
         add(lk.localParticipant, true);
         lk.remoteParticipants.forEach((p) => add(p, false));
       }
     } catch {}
+    /* com o LiveKit conectado, o roster do canal atual é a fonte da verdade */
+    if (current && typeof lk !== 'undefined' && lk) return out;
+    /* quem está em outros canais aparece pela presença do servidor */
+    const srvId = (S.srv && S.srv.id) || '';
+    (S.presence || []).forEach((u) => {
+      if (!u || !u.uid) return;
+      if (srvId && u.srv && u.srv !== srvId) return;
+      if (u.vch !== chId) return;
+      if (seen.has(u.uid)) return;
+      const mine = !!(S.me && u.uid === S.me.id);
+      seen.add(u.uid);
+      out.push({
+        id: u.uid,
+        name: u.name || 'Alguém',
+        avatar: u.avatar || '',
+        me: mine,
+        muted: !!u.mute,
+        live: !!u.live,
+        fromServer: true
+      });
+    });
     return out;
   }
 
@@ -734,20 +1121,30 @@
       const lock = c.private
         ? `<svg class="chLock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>`
         : '';
-      let out = `<div class="ch${voice ? ' voice' : ''}${on ? ' on' : ''}" data-ch="${esc(c.id)}" data-type="${voice ? 'voice' : 'text'}" title="${esc(c.name)}">${icon}<span>${esc(c.name)}</span>${lock}</div>`;
-      if (voice && c.id === S.voiceCh) {
+      const invBtn = voice
+        ? `<button type="button" class="chInv" data-vinvite="${esc(c.id)}" title="Convidar para ${esc(c.name)}" aria-label="Convidar para ${esc(c.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.4"/><path d="M2.5 20c0-3.6 3-5.6 6.5-5.6s6.5 2 6.5 5.6"/><path d="M19 8v6M16 11h6"/></svg></button>`
+        : '';
+      let out = `<div class="ch${voice ? ' voice' : ''}${on ? ' on' : ''}" data-ch="${esc(c.id)}" data-type="${voice ? 'voice' : 'text'}" title="${esc(c.name)}">${icon}<span>${esc(c.name)}</span>${invBtn}${lock}</div>`;
+      if (voice) {
         const members = voiceMembersFor(c.id);
-        const vst = store.get('tc_voice_status', '');
-        out += `<div class="vVoiceStatus" data-vstatus="${esc(c.id)}" title="Definir um status do canal">
-          <span>${esc(vst || 'Definir um status do canal')}</span><span class="edit">✎</span>
-          <span class="vTimer">${voiceTimerText()}</span>
-        </div>`;
+        const speaking = (id) => {
+          try { return !!(typeof V !== 'undefined' && V.speakers && V.speakers.has(id)); } catch { return false; }
+        };
+        if (c.id === S.voiceCh) {
+          const vst = store.get('tc_voice_status', '');
+          out += `<div class="vVoiceStatus" data-vstatus="${esc(c.id)}" title="Definir um status do canal">
+            <span>${esc(vst || 'Definir um status do canal')}</span><span class="edit">✎</span>
+            <span class="vTimer">${voiceTimerText()}</span>
+          </div>`;
+        }
         if (members.length) {
           out += `<div class="vMembers">${members.map((m) => {
             const mic = m.muted
               ? `<span class="vMic" title="Microfone mutado"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/><path d="M3 3l18 18"/></svg></span>`
               : '';
-            return `<div class="vMem" title="${esc(m.name)}">
+            const sp = m.fromServer ? false : speaking(m.id);
+            return `<div class="vMem${sp ? ' speaking' : ''}" data-vmem="${esc(m.id)}" title="${esc(m.name)}">
+              <span class="vWave" aria-hidden="true"><i></i><i></i><i></i></span>
               <span class="vAv">${avHTML(m, 24)}</span>
               <span class="vName">${esc(m.name)}</span>
               ${m.live ? '<span class="vLive">AO VIVO</span>' : ''}
@@ -793,6 +1190,13 @@
         if (v == null) return;
         store.set('tc_voice_status', String(v).trim().slice(0, 48));
         renderChannels();
+      };
+    });
+    wrap.querySelectorAll('[data-vinvite]').forEach((b) => {
+      b.onclick = (e) => {
+        e.stopPropagation();
+        const ch = (S.srv.channels || []).find((x) => x.id === b.dataset.vinvite);
+        if (ch) openVoiceInvite(ch);
       };
     });
 
@@ -1526,6 +1930,9 @@
                 <button type="button" data-vtab="chat">Chat</button>
               </div>
               <div class="vvActions">
+                <button type="button" id="vvInvite" class="vvIco" title="Convidar para a call" aria-label="Convidar para a call">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.4"/><path d="M2.5 20c0-3.6 3-5.6 6.5-5.6s6.5 2 6.5 5.6"/><path d="M19 8v6M16 11h6"/></svg>
+                </button>
                 <button type="button" id="vvShare">Compartilhar tela</button>
                 <button type="button" id="vvLeave">Sair da voz</button>
               </div>
@@ -1594,6 +2001,11 @@
     if (vvShareEmpty) vvShareEmpty.onclick = shareNow;
     const vvLeave = el('vvLeave');
     if (vvLeave) vvLeave.onclick = () => leaveVoice();
+    const vvInvite = el('vvInvite');
+    if (vvInvite) vvInvite.onclick = () => {
+      const ch = (S.srv && (S.srv.channels || []).find((c) => c.id === S.voiceCh)) || S.ch;
+      if (ch) openVoiceInvite(ch);
+    };
     const vvFs = el('vvFs');
     if (vvFs) vvFs.onclick = () => {
       const v = el('socVid');
@@ -2219,6 +2631,9 @@
   function isOnline(u) {
     try { if (S.me && u.id === S.me.id) return true; } catch {}
     try {
+      const p = (typeof pres !== 'undefined' && u.code) ? pres[u.code] : null;
+      if (p && p.status === 'invisible') return false;
+      if (p && typeof p.t === 'number' && Date.now() - p.t < 130000) return true;
       if (typeof isOn === 'function' && u.code) return isOn({ c: u.code });
     } catch {}
     return false;
@@ -2331,6 +2746,7 @@
     S.voiceCh = null;
     S.voiceJoinedAt = 0;
     S.mode = 'home';
+    try { presenceBeat(); } catch {}
     const back = S.srv && (S.srv.channels || []).find((c) => c.type === 'text');
     if (back) openText(back);
     else socHome();
@@ -2361,7 +2777,14 @@
     const liveMap = (typeof liveNow === 'function') ? liveNow() : {};
     const ids = Object.keys(liveMap);
     const has = ids.length > 0;
-    const cur = (typeof watching !== 'undefined' && watching && liveMap[watching]) ? watching : (ids[0] || '');
+    /* `watching` é a fonte da verdade do vídeo. Se ele ficou velho (a pessoa
+       parou de transmitir, por exemplo), escolhe outra transmissão e mantém
+       o rótulo e o vídeo sincronizados. */
+    let cur = (typeof watching !== 'undefined' && watching && liveMap[watching]) ? watching : '';
+    if (!cur && ids.length) {
+      cur = ids.find((i) => i !== myId) || ids[0];
+      try { watching = cur; } catch {}
+    }
     const vid = el('socVid');
     if (vid) vid.classList.toggle('hidden', !has);
     const connecting = !!S.voiceConnecting;
@@ -2397,20 +2820,34 @@
     const people = el('vvPeople');
     if (people) {
       const roster = (typeof rosterNow === 'function' && typeof lk !== 'undefined' && lk) ? rosterNow() : [];
-      people.innerHTML = roster.map((p) => {
-        const isLive = !!liveMap[p.id];
-        const isMe = p.id === myId;
-        const sub = isLive ? 'AO VIVO' : (p.mic === false ? 'Mutado' : 'Na voz');
-        return `<button type="button" class="vvPerson${isLive ? ' live' : ''}${isLive && p.id === cur ? ' watching' : ''}" data-vperson="${esc(p.id)}">
-          <span class="vvAv">${avHTML({ name: p.n, avatar: p.a }, 44)}${isLive ? '<i class="vvLiveDot"></i>' : ''}</span>
-          <span class="vvName">${esc(p.n)}${isMe ? ' (você)' : ''}</span>
-          <span class="vvSub">${sub}</span>
-          ${isLive ? '<span class="vvWatch">Assistir</span>' : ''}
-        </button>`;
-      }).join('');
-      people.querySelectorAll('[data-vperson]').forEach((b) => {
-        b.onclick = () => { const id = b.dataset.vperson; if (liveMap[id]) watch(id); };
-      });
+      const speaking = (id) => {
+        try { return !!(typeof V !== 'undefined' && V.speakers && V.speakers.has(id)); } catch { return false; }
+      };
+      const sig = roster.map((p) => [p.id, p.n, p.a || '', p.mic === null ? 'n' : p.mic ? 1 : 0, liveMap[p.id] ? 1 : 0].join(':')).join('|') + '|' + cur;
+      /* só recria os cartões quando algo muda de verdade: assim a onda de
+         voz e o pulso do avatar não reiniciam a cada segundo. */
+      if (people.dataset.rosSig !== sig) {
+        people.dataset.rosSig = sig;
+        people.innerHTML = roster.map((p) => {
+          const isLive = !!liveMap[p.id];
+          const isMe = p.id === myId;
+          const isSpeaking = speaking(p.id);
+          const base = isLive ? 'AO VIVO' : (p.mic === null ? 'Sem microfone' : (p.mic ? 'Mutado' : 'Na voz'));
+          const sub = isSpeaking ? 'Falando' : base;
+          return `<button type="button" class="vvPerson${isLive ? ' live' : ''}${isLive && p.id === cur ? ' watching' : ''}${isSpeaking ? ' speaking' : ''}" data-vperson="${esc(p.id)}">
+            <span class="vvAvRow">
+              <span class="vvWave" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+              <span class="vvAv">${avHTML({ name: p.n, avatar: p.a }, 44)}${isLive ? '<i class="vvLiveDot"></i>' : ''}</span>
+            </span>
+            <span class="vvName">${esc(p.n)}${isMe ? ' (você)' : ''}</span>
+            <span class="vvSub" data-sub="${esc(base)}">${sub}</span>
+            ${isLive ? `<span class="vvWatch">${p.id === cur ? 'Assistindo' : 'Assistir'}</span>` : ''}
+          </button>`;
+        }).join('');
+        people.querySelectorAll('[data-vperson]').forEach((b) => {
+          b.onclick = () => { const id = b.dataset.vperson; if (liveMap[id]) watch(id); };
+        });
+      }
     }
 
     const isSharing = !!(typeof sharing !== 'undefined' && sharing);
@@ -2419,6 +2856,26 @@
     if (sh) { sh.textContent = isSharing ? 'Parar transmissão' : 'Compartilhar tela'; sh.classList.toggle('dng', isSharing); sh.disabled = connecting; }
     if (sh2) sh2.classList.toggle('hidden', isSharing || connecting);
     if (has && typeof attachWatch === 'function') { try { attachWatch(); } catch {} }
+    try { if (typeof V !== 'undefined') refreshSpeaking(V.speakers); } catch {}
+  }
+
+  /* onda de voz + pulso do avatar, sem redesenhar a tela toda */
+  function refreshSpeaking(list) {
+    const set = list instanceof Set ? list : new Set(list || []);
+    document.querySelectorAll('#vvPeople [data-vperson]').forEach((b) => {
+      const on = set.has(b.dataset.vperson);
+      if (b.classList.contains('speaking') !== on) b.classList.toggle('speaking', on);
+      const sub = b.querySelector('.vvSub');
+      if (sub) {
+        const base = sub.dataset.sub || '';
+        if (base && base !== 'AO VIVO' && base !== 'Mutado' && base !== 'Sem microfone') {
+          sub.textContent = on ? 'Falando' : base;
+        }
+      }
+    });
+    document.querySelectorAll('.vMem[data-vmem]').forEach((b) => {
+      b.classList.toggle('speaking', set.has(b.dataset.vmem));
+    });
   }
 
   async function joinVoice(ch) {
@@ -2429,7 +2886,7 @@
     }
     if (S.voiceConnecting) return;
     if (S.voiceCh === ch.id && typeof lk !== 'undefined' && lk && lk.state === 'connected') return;
-    const roomName = 'srv' + String(S.srv.id).replace(/[^a-z0-9]/gi, '') + String(ch.id).replace(/[^a-z0-9]/gi, '');
+    const roomName = voiceRoomName(ch);
     S.voiceConnecting = true;
     try { if (typeof sharing !== 'undefined' && sharing) await stopShare(); } catch {}
     /* espera a sala antiga desconectar de verdade antes de abrir a nova */
@@ -2465,6 +2922,7 @@
       return;
     }
     try { await vJoin(); } catch {}
+    presenceBeat();
     renderChannels();
     renderVoiceView();
     renderChannelHeader();
@@ -2479,6 +2937,7 @@
     try { if (typeof sharing !== 'undefined' && sharing) stopShare(); } catch {}
     try { code = ''; } catch {}
     try { if (typeof cleanup === 'function') cleanup(); } catch {}
+    presenceBeat();
     const back = S.srv && (S.srv.channels || []).find((c) => c.type === 'text');
     if (back) openText(back);
     else socHome();
@@ -2627,7 +3086,11 @@
     const on = isOnline(u);
     const p = liveOf(u) || {};
     let sub = 'Offline';
-    if (on) sub = p.live ? '🎥 transmitindo agora' : p.room ? 'em sala com a galera' : p.g ? 'Jogando ' + (window.CriasGames ? CriasGames.label(p.g) : p.g) : 'Disponível';
+    if (on) {
+      if (p.status === 'idle') sub = 'Ausente';
+      else if (p.status === 'dnd') sub = 'Não perturbe';
+      else sub = p.live ? '🎥 transmitindo agora' : p.room ? 'em sala com a galera' : p.g ? 'Jogando ' + (window.CriasGames ? CriasGames.label(p.g) : p.g) : 'Disponível';
+    }
     const game = p.g && window.CriasGames
       ? `<span class="gtag">${CriasGames.art(p.g, 15)}<b>${esc(CriasGames.label(p.g))}</b></span>`
       : '';
@@ -2638,7 +3101,7 @@
         <button class="frIc" data-dm="${esc(u.id)}" data-name="${esc(u.name)}" data-tag="${esc(u.tag)}" title="Mandar mensagem" aria-label="Mandar mensagem">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>
         </button>
-        ${p.live ? `<button class="frWatch" data-join="${esc(p.rc || u.code)}">Assistir</button>` : ''}
+        ${p.live ? `<button class="frWatch" data-join="${esc(p.rc || '')}" data-wsrv="${esc(p.srv || '')}" data-wvch="${esc(p.vch || '')}" data-wcode="${esc(u.code || '')}">Assistir</button>` : ''}
         <button class="frIc" data-more="${esc(u.id)}" title="Mais" aria-label="Mais">
           <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
         </button>
@@ -2704,6 +3167,24 @@
     wireFriendBody();
   }
 
+  async function watchPresence(b) {
+    const srvId = b.dataset.wsrv || '';
+    const chId = b.dataset.wvch || '';
+    const rc = b.dataset.join || '';
+    const code = b.dataset.wcode || '';
+    if (srvId && chId) {
+      if (!(S.servers || []).some((s) => s.id === srvId)) {
+        return say('Entre no servidor dessa pessoa para assistir.');
+      }
+      await openServer(srvId);
+      const ch = S.srv && (S.srv.channels || []).find((c) => c.id === chId);
+      if (!ch) return say('Esse canal de voz não existe mais.');
+      return joinVoice(ch);
+    }
+    if (rc) { try { joinRoom(rc); } catch {} return; }
+    if (code) { try { joinRoom(code); } catch {} }
+  }
+
   function renderActiveNow() {
     const box = el('frActive');
     if (!box) return;
@@ -2716,7 +3197,7 @@
     }
     box.innerHTML = list.map((u) => {
       const p = liveOf(u) || {};
-      const what = p.live ? 'Transmitindo agora' : p.room ? 'Em uma sala' : p.g ? (window.CriasGames ? CriasGames.label(p.g) : p.g) : 'Disponível';
+      const what = p.status === 'idle' ? 'Ausente' : p.status === 'dnd' ? 'Não perturbe' : p.live ? 'Transmitindo agora' : p.room ? 'Em uma sala' : p.g ? (window.CriasGames ? CriasGames.label(p.g) : p.g) : 'Disponível';
       const art = p.th
         ? `<img class="frActThumb" src="${esc(p.th)}" alt="">`
         : `<span class="frActArt">${p.g && window.CriasGames ? CriasGames.art(p.g, 38) : avHTML(u, 38)}</span>`;
@@ -2725,7 +3206,7 @@
           ${art}
           <span class="frActWho"><b>${esc(u.name)}</b><small>${esc(what)}</small></span>
         </button>
-        ${p.live ? `<button class="frWatch" data-join="${esc(p.rc || u.code)}">Assistir</button>` : ''}
+        ${p.live ? `<button class="frWatch" data-join="${esc(p.rc || '')}" data-wsrv="${esc(p.srv || '')}" data-wvch="${esc(p.vch || '')}" data-wcode="${esc(u.code || '')}">Assistir</button>` : ''}
       </div>`;
     }).join('');
     box.querySelectorAll('[data-adm]').forEach((b) => {
@@ -2735,7 +3216,7 @@
       };
     });
     box.querySelectorAll('[data-join]').forEach((b) => {
-      b.onclick = (e) => { e.stopPropagation(); try { joinRoom(b.dataset.join); } catch {} };
+      b.onclick = (e) => { e.stopPropagation(); watchPresence(b); };
     });
   }
 
@@ -2785,7 +3266,7 @@
       };
     });
     body.querySelectorAll('[data-join]').forEach((b) => {
-      b.onclick = (e) => { e.stopPropagation(); try { joinRoom(b.dataset.join); } catch {} };
+      b.onclick = (e) => { e.stopPropagation(); watchPresence(b); };
     });
   }
 
@@ -3662,6 +4143,18 @@
       }, 1000);
     }
 
+    /* rede de segurança: mesmo que um evento do LiveKit se perca, a tela da
+       call se atualiza sozinha (quem está transmitindo, mutado, entrou/saiu). */
+    if (!window.__tcsVoiceSync) {
+      window.__tcsVoiceSync = setInterval(() => {
+        if (!window.criasSocialVoice) return;
+        try {
+          if (typeof refresh === 'function' && typeof lk !== 'undefined' && lk) refresh();
+          else if (typeof window.criasSocial?.refreshVoice === 'function') window.criasSocial.refreshVoice();
+        } catch {}
+      }, 1000);
+    }
+
     // mensagens agendadas: confere a cada 30s enquanto o app estiver aberto
     if (!window.__tcsSched) {
       window.__tcsSched = setInterval(fireScheduled, 30000);
@@ -3718,7 +4211,8 @@
   window.criasSocial = {
     S, api, refreshAll, openServer, socFriends, socHome, openDM,
     openInviteModal, openInviteLanding, createInvite, previewInvite, acceptInvite,
+    openVoiceInvite, presenceBeat, presencePoll, refreshSpeaking,
     openCreateChannel, openServerSettings, openAuth: authModal, signOut: signOutLocal,
-    leaveVoice, renderChannels, buyItem, pointsHeartbeat, syncPoints, applyTheme
+    leaveVoice, onVoiceDisconnected, refreshVoice, renderChannels, buyItem, pointsHeartbeat, syncPoints, applyTheme
   };
 })();

@@ -354,6 +354,7 @@
     root.querySelectorAll('[data-st]').forEach((b) => {
       b.onclick = () => {
         stSet('tc_status', b.dataset.st);
+        try { if (window.criasPresenceBeat) window.criasPresenceBeat(); } catch {}
         enhanceDock();
         refreshMeCard();
       };

@@ -354,7 +354,7 @@ body.inroom #vDock{display:flex}
 <link rel="stylesheet" href="themes.css">
 <link rel="stylesheet" href="games.css">
 <link rel="stylesheet" href="frames.css">
-<link rel="stylesheet" href="social.css?v=20261130a">
+<link rel="stylesheet" href="social.css?v=20261130p">
 <link rel="stylesheet" href="profile-ui.css?v=20261130b">
 <link rel="stylesheet" href="discord-2026.css?v=20261130a">
 <link rel="stylesheet" href="profile-looks.css?v=20261130d">
@@ -407,7 +407,7 @@ body.inroom #vDock{display:flex}
   <section id="room" class="hidden">
     <div class="rhead">
       <div><h2 id="roomTitle">Sala</h2><p class="sub" id="roomSub"></p></div>
-      <div class="acts"><button id="copyBtn">Copiar link</button><button id="invBtn" class="hidden">Convidar do Discord</button><button id="leaveBtn" class="pri">← Voltar ao início</button></div>
+      <div class="acts"><button id="copyBtn">Copiar link</button><button id="leaveBtn" class="pri">← Voltar ao início</button></div>
     </div>
     <div class="grid">
       <div>
@@ -441,7 +441,7 @@ body.inroom #vDock{display:flex}
             </select>
             <p class="sub" id="qualHint" style="font-size:12px;margin:6px 0 10px"></p>
             <label for="hint">O que eu estou compartilhando</label>
-            <select id="hint"><option value="motion" selected>Jogo / vídeo — prioriza fluidez (60fps)</option><option value="detail">Texto / código — prioriza nitidez</option></select>
+            <select id="hint"><option value="motion">Jogo / vídeo — prioriza fluidez (60fps)</option><option value="detail" selected>Texto / código — prioriza nitidez</option></select>
             <button id="hudBtn" style="margin-top:8px">Mostrar/ocultar info da transmissão</button>
           </div>
         </div>
@@ -460,12 +460,11 @@ body.inroom #vDock{display:flex}
         <div class="pav" id="pAv"></div>
         <h3 id="pName"></h3>
         <span class="rank" id="pRank"></span>
-        <div class="prow"><button id="pUp" type="button">Trocar foto</button><button id="pDc" type="button">Usar foto do Discord</button></div>
+        <div class="prow"><button id="pUp" type="button">Trocar foto</button></div>
         <input type="file" id="pFile" accept="image/*" hidden>
         <div class="plab"><label for="pBio">Bio</label><span id="pCnt">0/150</span></div>
         <textarea id="pBio" maxlength="150" placeholder="Conta pra galera quem você é…"></textarea>
         <button class="pri" id="pSave" type="button">Salvar perfil</button>
-        <div class="dcbox" id="pDcBox"></div>
       </div>
       <div class="card pcard">
         <div><h3>Molduras</h3><p class="sub">Desbloqueie transmitindo e assistindo com a galera</p></div>
@@ -489,7 +488,7 @@ body.inroom #vDock{display:flex}
 <script src="config.js"></script>
 <script>
 /* ============ CONFIGURAÇÃO ============ */
-const DISCORD_CLIENT_ID = "1554639879768506469";      // opcional: Client ID do app no Discord Developer Portal
+const DISCORD_CLIENT_ID = "";      // login com Discord desativado; contas serão por e-mail
 const LOGO_URL = "logo.png";       // logo do The Crias (coloque logo.png na mesma pasta do index.html)
 const GIPHY_KEY = "";             // opcional: chave grátis em developers.giphy.com (liga o botão GIF)
 const DISCORD_API = "";            // endereço do bot do Discord (ex: https://bot.seudominio.com). Vazio = painel "No Discord" desligado
@@ -626,11 +625,10 @@ function askNick(){
     if(!localStorage.getItem("tc_api_token"))return;
   }catch{}
   const bg=document.createElement("div");bg.className="modalbg";bg.id="nickPrompt";
-  bg.innerHTML='<div class="card modal"><img src="'+LOGO_DATA+'" alt="The Crias TV" style="width:100%"><h3>Bem-vindo 👋</h3><p>Escolha como a galera vai te ver.</p><input id="nickIn" placeholder="Seu apelido" maxlength="24" style="text-transform:none;letter-spacing:0"><button class="pri" id="nickOk">Entrar</button><button id="dcBtn" class="hidden">Entrar com Discord</button></div>';
+  bg.innerHTML='<div class="card modal"><img src="'+LOGO_DATA+'" alt="The Crias TV" style="width:100%"><h3>Bem-vindo 👋</h3><p>Escolha como a galera vai te ver.</p><input id="nickIn" placeholder="Seu apelido" maxlength="24" style="text-transform:none;letter-spacing:0"><button class="pri" id="nickOk">Entrar</button></div>';
   document.body.appendChild(bg);
   const go=()=>{const n=$("nickIn").value.trim().slice(0,24);if(!n)return;user={name:n,avatar:""};store.set("tc_user",user);bg.remove();renderUser()};
   $("nickOk").onclick=go;$("nickIn").onkeydown=e=>{if(e.key==="Enter")go()};$("nickIn").focus();
-  if(DISCORD_CLIENT_ID){$("dcBtn").classList.remove("hidden");$("dcBtn").onclick=dcLogin}
 }
 function accountLoggedOut(){
   try{return !!(window.criasSocial&&window.criasSocial.S&&!window.criasSocial.S.me)}catch{return false}
@@ -655,7 +653,10 @@ function renderUser(){
   const t=document.createElement("div");t.innerHTML="<b></b><small></small>";t.firstChild.textContent=user.name;
   if(myColor())t.firstChild.style.color=myColor();
   const inVoice=typeof V!=="undefined"&&V.in;
-  t.lastChild.innerHTML=inVoice?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>Em voz':'Online';
+  const st=myStatusNow();
+  if(inVoice)t.lastChild.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>Em voz';
+  else t.lastChild.textContent=({online:"Disponível",idle:"Ausente",dnd:"Não perturbe",invisible:"Invisível"})[st]||"Disponível";
+  t.lastChild.style.color=st==="idle"?"#f0b232":st==="dnd"?"#f23f43":st==="invisible"?"#80848e":"";
   t.lastChild.title="Seu perfil";
   m.append(av(user.name,myPhotoLocal(),32,myFrame()),t);
   if(!pp)startPresence();
@@ -663,7 +664,6 @@ function renderUser(){
 const myName=()=>user?user.name:"Visitante";
 
 /* ---------- sala: servidor de vídeo (LiveKit). O streamer envia UMA vez; cada espectador recebe conforme a própria internet ---------- */
-const CODEC="h264";                /* h264 usa a placa de vídeo (mais leve pro jogo). Se der problema, troque por "vp9" ou "vp8" */
 const LK=window.LivekitClient;
 let lk=null,sharing=false,camOn=false,curTr=[],lastB=0;const games={};
 const SS=()=>LK.Track.Source.ScreenShare,SA=()=>LK.Track.Source.ScreenShareAudio;
@@ -683,6 +683,7 @@ function cleanup(){
   try{if(typeof sharing!=="undefined"&&sharing)stopShare()}catch{}
   try{vLeave()}catch{}
   try{voiceGuardStop()}catch{}
+  try{detachAllRemoteAudio()}catch{}
   /* Tira a referência ANTES de desconectar: os eventos da sala antiga não
      podem mais derrubar a conexão nova (era isso que deixava dois
      participantes na mesma call). */
@@ -721,7 +722,11 @@ async function _connect(c,own){
     const r=await fetch(NETLIFY_BASE+"/token",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({room:c,name:myName(),avatar:myAv(),identity:MYCODE+Math.random().toString(36).slice(2,5)})});
     if(!r.ok)throw 0;t=await r.json();
   }catch{return toast("Servidor de vídeo não configurado. Veja o LEIA-ME.")}
-  const room=new LK.Room({adaptiveStream:true,dynacast:true,
+  /* adaptiveStream desliga o downscale automático pelo tamanho do quadro na
+     tela. Sem ele, quem assiste recebe a transmissão na resolução cheia
+     (1080p) em vez de o LiveKit reduzir para ~900px. Quem tem internet fraca
+     continua podendo escolher 720p ou “Economia”. */
+  const room=new LK.Room({adaptiveStream:false,dynacast:true,
     audioCaptureDefaults:Object.assign({echoCancellation:true,noiseSuppression:true,autoGainControl:true,voiceIsolation:true,deviceId:V.micDev||undefined},(window.criasMicOpts?window.criasMicOpts():{})),
     publishDefaults:{audioPreset:LK.AudioPresets.speech,dtx:true,red:true}});
   lk=room;
@@ -730,8 +735,8 @@ async function _connect(c,own){
   const live=()=>lk===room;
   const R=LK.RoomEvent;
   room.on(R.ParticipantConnected,p=>{if(!live())return;sysChat((p.name||"Alguém")+" entrou");refresh();try{window.criasSocial&&window.criasSocial.renderChannels()}catch{};setTimeout(()=>{if(live())sendProf(p.identity)},900)})
-    .on(R.ParticipantDisconnected,p=>{if(!live())return;sysChat((p.name||"Alguém")+" saiu");refresh();try{window.criasSocial&&window.criasSocial.renderChannels()}catch{}})
-    .on(R.TrackSubscribed,tr=>{if(!live())return;vgTap(tr);refresh();attachWatch()}).on(R.TrackUnsubscribed,tr=>{if(!live())return;vgUntap(tr);refresh()})
+    .on(R.ParticipantDisconnected,p=>{if(!live())return;sysChat((p.name||"Alguém")+" saiu");detachRemoteAudioFor(p.identity);refresh();try{window.criasSocial&&window.criasSocial.renderChannels()}catch{}})
+    .on(R.TrackSubscribed,(tr,pub,p)=>{if(!live())return;vgTap(tr);attachRemoteAudio(tr,p);refresh();attachWatch()}).on(R.TrackUnsubscribed,(tr)=>{if(!live())return;vgUntap(tr);detachRemoteAudio(tr);refresh()})
     .on(R.TrackPublished,()=>{if(live())refresh()}).on(R.TrackUnpublished,()=>{if(live())refresh()})
     .on(R.LocalTrackUnpublished,()=>{if(!live())return;if(sharing){sharing=false;stream=null;uiShare();refresh()}})
     .on(R.DataReceived,(pl,p,k,topic)=>{
@@ -744,6 +749,7 @@ async function _connect(c,own){
     .on(R.Disconnected,()=>{
       if(!live())return;
       lk=null;
+      try{detachAllRemoteAudio()}catch{}
       if(social){try{window.criasSocial&&window.criasSocial.onVoiceDisconnected&&window.criasSocial.onVoiceDisconnected()}catch{};return}
       if(code){toast("Você caiu da sala.");setTimeout(goHome,1200)}
     })
@@ -786,13 +792,35 @@ function rosterNow(){
   });
 }
 function refresh(){
-  if(!lk)return;const L=liveNow();
+  if(!lk)return;
+  const L=liveNow();
+  const prev=live;
+  const ids=Object.keys(L);
+  const remotes=ids.filter(i=>i!==myId);
+  /* Quem começou a transmitir agora. Se eu estava vendo a minha própria
+     tela, passo a ver a pessoa nova; se eu já estava vendo outra pessoa,
+     não troco sozinho. */
+  const newRemote=remotes.find(i=>!prev[i]);
   Object.keys(L).forEach(i=>{if(seen[i])return;seen[i]=1;if(i!==myId){sysChat(L[i].n+" começou a transmitir");if(watching&&watching!==i)notify(L[i].n,i)}});
   Object.keys(seen).forEach(k=>{if(!L[k])delete seen[k]});
   live=L;
+  /* a lista de canais também mostra “AO VIVO” e o mute; atualiza quando o
+     conjunto de transmissões muda, sem reconstruir a lista a cada segundo. */
+  const liveSig=ids.slice().sort().join("|");
+  if(refresh._liveSig!==liveSig){
+    refresh._liveSig=liveSig;
+    try{window.criasSocial&&window.criasSocial.renderChannels()}catch{}
+  }
   if(watching&&!L[watching]){watching=null;detachWatch()}
-  if(!watching){const f=Object.keys(L).find(i=>i!==myId)||Object.keys(L)[0];if(f)watch(f);else setMsg("Ninguém está transmitindo agora. Clica em “Compartilhar tela” pra abrir a sua.")}
+  if(!watching){
+    const f=remotes[0]||(L[myId]?myId:ids[0]);
+    if(f)watch(f);
+    else setMsg("Ninguém está transmitindo agora. Clica em “Compartilhar tela” pra abrir a sua.");
+  }else if(watching===myId&&newRemote){
+    watch(newRemote);
+  }
   $("count").textContent=(lk.remoteParticipants.size+1)+" na sala";renderRoster(rosterNow());renderChips();try{vUi()}catch{}
+  try{vApplyVol()}catch{}
   try{window.criasSocial&&window.criasSocial.refreshVoice&&window.criasSocial.refreshVoice()}catch{}
 }
 function renderChips(){
@@ -857,8 +885,8 @@ function streamCfg(){
   const rawFps=Number(($("fps")&&$("fps").value)||store.get("tc_stream_fps",60));
   const fps=[15,30,60].includes(rawFps)?rawFps:60;
   const R=STREAM_RES[res]||STREAM_RES["1080"];
-  const kbps=res==="720"?(fps>=60?4500:fps>=30?2500:1500):(fps>=60?7000:fps>=30?4000:2500);
-  const layers=res==="1080"?[[1280,720,Math.min(2500,Math.round(kbps*.4)),Math.min(30,fps)]]:[];
+  const kbps=res==="720"?(fps>=60?5000:fps>=30?3200:1800):(fps>=60?8000:fps>=30?5000:3000);
+  const layers=res==="1080"?[[1280,720,Math.min(1800,Math.round(kbps*.22)),Math.min(30,fps)]]:[];
   return {res:res==="720"?"720":"1080",w:R.w,h:R.h,fps,kbps,layers,label:R.label+fps};
 }
 function saveStreamPrefs(){
@@ -883,7 +911,7 @@ function initStreamUi(){
   if(![15,30,60].includes(fps))fps=60;
   if($("res"))$("res").value=res;
   if($("fps"))$("fps").value=String(fps);
-  if($("hint"))$("hint").value=store.get("tc_hint","motion");
+  if($("hint"))$("hint").value=store.get("tc_hint","detail");
   syncStreamUi();
 }
 function screenSender(vt){
@@ -892,18 +920,49 @@ function screenSender(vt){
   if(pb&&pb.track&&pb.track.sender)return pb.track.sender;
   try{const pc=lk.engine.pcManager.publisher;return pc.getSenders().find(s=>s.track===vt)||null}catch{return null}
 }
+/* H.265 (HEVC) usa o encoder de hardware da placa de vídeo e entrega Full HD
+   a 60 fps sem sobrecarregar o PC. Em máquina sem HEVC, cai no H.264. */
+let screenCodecCache="";
+async function pickScreenCodec(){
+  if(screenCodecCache)return screenCodecCache;
+  let codec="h264";
+  try{
+    const caps=(RTCRtpSender.getCapabilities&&RTCRtpSender.getCapabilities("video")||{}).codecs||[];
+    if(caps.some(c=>/h265|hevc/i.test(c.mimeType||""))){
+      const info=await navigator.mediaCapabilities.encodingInfo({
+        type:"webrtc",
+        video:{contentType:"video/H265",width:1920,height:1080,bitrate:9000000,framerate:60,hardwareAcceleration:"prefer-hardware"}
+      });
+      if(info&&info.supported&&info.powerEfficient)codec="h265";
+    }
+  }catch{}
+  screenCodecCache=codec;
+  return codec;
+}
 async function publishScreenTrack(lp,vt,at,P,hint){
   /* simulcast: 1080p sempre leva uma reserva 720p. Quem tem internet fraca
      recebe a reserva e a transmissão não trava pra todo mundo. */
   const layers=(P.layers||[]).map(l=>new LK.VideoPreset(l[0],l[1],l[2]*1000,l[3]));
-  await lp.publishTrack(vt,{
+  const codec=await pickScreenCodec();
+  const opts={
     source:LK.Track.Source.ScreenShare,
     simulcast:layers.length>0,
     screenShareSimulcastLayers:layers,
-    videoCodec:CODEC,backupCodec:false,
+    videoCodec:codec,
+    /* Se alguém entrar sem suporte a H.265, o LiveKit troca essa transmissão
+       para o H.264 de reserva em vez de deixar a pessoa sem imagem. */
+    backupCodec:codec==="h265"?{codec:"h264"}:false,
     degradationPreference:hint==="detail"?"maintain-resolution":"maintain-framerate",
     screenShareEncoding:{maxBitrate:P.kbps*1000,maxFramerate:P.fps}
-  });
+  };
+  try{
+    await lp.publishTrack(vt,opts);
+  }catch(e){
+    if(codec!=="h265")throw e;
+    console.warn("H.265 falhou, usando H.264:",e);
+    screenCodecCache="h264";
+    await lp.publishTrack(vt,Object.assign({},opts,{videoCodec:"h264",backupCodec:false}));
+  }
   if(at)await lp.publishTrack(at,{
     source:LK.Track.Source.ScreenShareAudio,
     audioPreset:LK.AudioPresets.musicHighQualityStereo,
@@ -918,7 +977,7 @@ async function applyStreamQuality(){
   q=P;
   const vt=stream.getVideoTracks()[0];
   if(!vt)return;
-  const hint=$("hint")?$("hint").value:"motion";
+  const hint=$("hint")?$("hint").value:"detail";
   try{vt.contentHint=hint==="detail"?"detail":"motion"}catch{}
   /* fps na captura é suportado; resolução é ajustada no encoder, sem parar a transmissão */
   try{await vt.applyConstraints({frameRate:{ideal:P.fps,max:P.fps}})}catch(e){console.warn("fps ao vivo",e)}
@@ -995,9 +1054,9 @@ function openShareSetup(){
   bg.onclick=e=>{if(e.target===bg)close()};
   const note=()=>{
     const R=STREAM_RES[pickRes]||STREAM_RES["1080"];
-    const kbps=pickRes==="720"?(pickFps>=60?4500:pickFps>=30?2500:1500):(pickFps>=60?7000:pickFps>=30?4000:2500);
+    const kbps=pickRes==="720"?(pickFps>=60?5000:pickFps>=30?3200:1800):(pickFps>=60?8000:pickFps>=30?5000:3000);
     const n=$("shNote");
-    if(n)n.textContent=`${R.label}${pickFps} · até ${(kbps/1000).toFixed(1).replace(".",",")} Mb/s${pickRes==="1080"?" · reserva 720p automática":""}.`;
+    if(n)n.textContent=`${R.label}${pickFps} · até ${(kbps/1000).toFixed(1).replace(".",",")} Mb/s · H.265 quando a placa suporta${pickRes==="1080"?" · reserva 720p automática":""}.`;
   };
   bg.querySelectorAll("[data-res]").forEach(b=>b.onclick=()=>{pickRes=b.dataset.res;bg.querySelectorAll("[data-res]").forEach(x=>x.classList.toggle("on",x===b));note()});
   bg.querySelectorAll("[data-fps]").forEach(b=>b.onclick=()=>{pickFps=Number(b.dataset.fps);bg.querySelectorAll("[data-fps]").forEach(x=>x.classList.toggle("on",x===b));note()});
@@ -1057,9 +1116,14 @@ function auditShare(md){
 }
 /* Compartilhar tela com captura própria: dá controle total de resolução, fps e bitrate
    (e é o que permite processar o áudio antes de enviar). */
+let startingShare=false;
 async function startShare(){
   if(!lk)return toast("Entre numa sala primeiro.");
-  if(sharing)return;
+  if(sharing||startingShare)return;
+  startingShare=true;
+  try{await startShareNow()}finally{startingShare=false}
+}
+async function startShareNow(){
   const P=streamCfg();
   q=P;saveStreamPrefs();syncStreamUi();
   winAudio=DESK?"":"window";
@@ -1072,7 +1136,7 @@ async function startShare(){
   }catch{return toast("Compartilhamento cancelado.")}
   const vt=st.getVideoTracks()[0];
   if(!vt){st.getTracks().forEach(t=>{try{t.stop()}catch{}});return toast("O compartilhamento veio sem vídeo.")}
-  const hint=$("hint")?$("hint").value:"motion";
+  const hint=$("hint")?$("hint").value:"detail";
   try{vt.contentHint=hint==="detail"?"detail":"motion"}catch{}
   try{thumbStart(vt)}catch{}
 
@@ -1093,7 +1157,7 @@ async function startShare(){
     return toast("Não consegui publicar a tela. Tente de novo.");
   }
 
-  sharing=true;stream=st;uiShare();refresh();
+  sharing=true;stream=st;uiShare();refresh();criasPresenceBeat();
   vt.addEventListener("ended",()=>{ if(sharing)stopShare() });
   if(!at)toast("Sem áudio da transmissão. O sistema não entregou o som.");
   try{if(!DESK)auditShare("win")}catch{}
@@ -1130,15 +1194,18 @@ function thumbStop(){
 async function stopShare(){
   const lp=lk&&lk.localParticipant;
   if(lp){
-    for(const s of [SA(),SS()]){
-      const pb=pubOf(lp,s);
-      if(pb&&pb.track){try{await lp.unpublishTrack(pb.track)}catch{}}
+    /* pode haver mais de uma publicação de tela (clique duplo/restart);
+       despublica TODAS para não deixar uma transmissão fantasma no ar. */
+    const pubs=[...lp.trackPublications.values()].filter(p=>p.source===SS()||p.source===SA());
+    for(const pb of pubs){
+      if(pb.track){try{await lp.unpublishTrack(pb.track)}catch{}}
     }
   }
+  startingShare=false;
   if(stream&&stream.getTracks)stream.getTracks().forEach(t=>{try{t.stop()}catch{}});
   voiceGuardStop();
   thumbStop();
-  sharing=false;stream=null;uiShare();refresh();
+  sharing=false;stream=null;uiShare();refresh();criasPresenceBeat();
   if(window.criasDesktop&&window.criasDesktop.setSharing)window.criasDesktop.setSharing(false);
 }
 
@@ -1265,6 +1332,58 @@ function vgTap(tr){
   }
 }
 function vgUntap(tr){ if(tr&&tr.mediaStreamTrack)vgTracks.delete(tr.mediaStreamTrack) }
+
+/* ---------- áudio dos participantes (microfone) ----------
+   O LiveKit entrega a faixa, mas não coloca sozinho no documento. Sem isso
+   a voz do amigo é baixada e nunca toca. Uma tag <audio> por participante;
+   o volume/ensauralhar continua sendo controlado pelo próprio LiveKit. */
+const remoteAudioEls=new Map();
+function attachRemoteAudio(tr,p){
+  if(!tr||tr.kind!=="audio")return;
+  if(typeof SA==="function"&&tr.source===SA())return; /* áudio da tela toca junto no vídeo */
+  if(tr.source!==LK.Track.Source.Microphone)return;
+  const id=(p&&p.identity)||tr.sid||"audio";
+  const old=remoteAudioEls.get(id);
+  if(old&&old.track!==tr){
+    try{old.track.detach(old.el)}catch{}
+    try{old.el.remove()}catch{}
+    remoteAudioEls.delete(id);
+  }
+  if(remoteAudioEls.has(id))return;
+  let el=null;
+  try{el=tr.attach()}catch{}
+  if(!el)return;
+  el.autoplay=true;el.playsInline=true;
+  el.setAttribute("data-remote-audio",id);
+  el.style.display="none";
+  document.body.appendChild(el);
+  remoteAudioEls.set(id,{track:tr,el});
+  const play=()=>{try{el.play().catch(()=>{try{lk&&lk.startAudio()}catch{}})}catch{}};
+  play();
+  try{lk&&lk.startAudio().catch(()=>{})}catch{}
+}
+function detachRemoteAudio(tr){
+  for(const [id,v] of [...remoteAudioEls]){
+    if(!tr||v.track===tr){
+      try{v.track.detach(v.el)}catch{}
+      try{v.el.remove()}catch{}
+      remoteAudioEls.delete(id);
+    }
+  }
+}
+function detachRemoteAudioFor(id){
+  const v=remoteAudioEls.get(id);
+  if(!v)return;
+  try{v.track.detach(v.el)}catch{}
+  try{v.el.remove()}catch{}
+  remoteAudioEls.delete(id);
+}
+function detachAllRemoteAudio(){detachRemoteAudio(null)}
+/* alguns navegadores só liberam áudio depois de um clique; qualquer clique
+   na call tenta retomar a reprodução. */
+document.addEventListener("pointerdown",()=>{
+  try{if(lk&&(window.criasSocialVoice||(typeof V!=="undefined"&&V.in)))lk.startAudio().catch(()=>{})}catch{}
+},{passive:true});
 function vgEstimate(cap,ref,sr){
   const MAXD=Math.round(sr*0.55),STRIDE=8;
   const WIN=Math.min(cap.length-MAXD-2,Math.round(sr*0.5));
@@ -1365,7 +1484,7 @@ async function vMute(on){
   if(!V.in)return;
   V.muted=!!on;vSave();
   try{await lk.localParticipant.setMicrophoneEnabled(!V.muted)}catch{}
-  vUi();refresh();
+  vUi();refresh();criasPresenceBeat();
 }
 function vDeaf(on){
   V.deaf=!!on;
@@ -1385,6 +1504,7 @@ function vSpeakers(list){
   });
   const bars=$("vBars");
   if(bars)bars.classList.toggle("on",!!(V.in&&V.speakers.size));
+  try{ if(window.criasSocial&&window.criasSocial.refreshSpeaking)window.criasSocial.refreshSpeaking(V.speakers) }catch{}
 }
 function vVoicePlace(){
   try{
@@ -1708,7 +1828,11 @@ let ppTry=0,ppWait=0,ppTimer=null,ppStart=0,polling=false,connecting=false,frien
 /* guarda quem estava online: ao sair da sala a página recarrega e a lista não pode zerar enquanto reconecta */
 function loadPres(){try{const o=JSON.parse(sessionStorage.getItem("tc_pres")||"{}"),r={},n=Date.now();for(const k in o)if(o[k]&&n-o[k].t<130000)r[k]=o[k];return r}catch{return{}}}
 function savePres(){try{sessionStorage.setItem("tc_pres",JSON.stringify(pres))}catch{}}
-const isOn=f=>pres[f.c]&&Date.now()-pres[f.c].t<130000;
+const isOn=f=>pres[f.c]&&pres[f.c].status!=="invisible"&&Date.now()-pres[f.c].t<130000;
+function myStatusNow(){try{const s=store.get("tc_status","online");return ["online","idle","dnd","invisible"].includes(s)?s:"online"}catch{return "online"}}
+window.criasMyStatus=myStatusNow;
+function criasPresenceBeat(){try{window.criasSocial&&window.criasSocial.presenceBeat&&window.criasSocial.presenceBeat()}catch{}}
+window.criasPresenceBeat=criasPresenceBeat;
 const myAv=()=>(user&&user.avatar)||"";
 const okAv=a=>typeof a==="string"&&a.startsWith("https://cdn.discordapp.com/")?a:"";
 const saveFr=()=>store.set("tc_friends",friends);
@@ -1734,7 +1858,7 @@ function startPresence(){
   me.on("connection",c=>c.on("data",d=>{
     if(!d)return;
     if(d.t==="hi"){
-      c.send({t:"me",n:myName(),a:myAv(),live:!!stream,room:!!code,rc:code||"",fr:myFrame(),ph:prof.photoS||"",b:prof.bio,g:(V&&V.game)||"",th:shareThumb||"",bn:myBanner(),cl:myColor()});
+      c.send({t:"me",n:myName(),a:myAv(),live:!!stream,room:!!code,rc:code||"",fr:myFrame(),ph:prof.photoS||"",b:prof.bio,g:(V&&V.game)||"",th:shareThumb||"",bn:myBanner(),cl:myColor(),st:myStatusNow()});
       const k=String(d.c||"").toUpperCase().slice(0,6);
       if(d.add&&k&&k!==MYCODE&&!friends.some(f=>f.c===k)&&friends.length<100){
         friends.push({c:k,n:String(d.n||"Amigo").slice(0,24),a:okAv(d.a),fr:okF(d.fr),ph:okPh(d.ph),b:String(d.b||"").slice(0,150)});saveFr();toast((d.n||"Alguém")+" te adicionou como amigo!");
@@ -1768,7 +1892,7 @@ function ping(f,add){
     const fin=v=>{if(done)return;done=1;clearTimeout(t);try{c.close()}catch{}res(v)};
     const t=setTimeout(()=>fin(false),7000);
     c.on("open",()=>c.send({t:"hi",c:MYCODE,n:myName(),a:myAv(),add:add?1:0,fr:myFrame(),ph:prof.photoS||"",b:prof.bio}));
-    c.on("data",d=>{if(d&&d.t==="me"){pres[f.c]={t:Date.now(),live:!!d.live,room:!!d.room};f.n=String(d.n||f.n).slice(0,24);f.a=okAv(d.a)||f.a;f.fr=okF(d.fr);f.ph=okPh(d.ph);f.b=String(d.b||"").slice(0,150);fin(true)}});
+    c.on("data",d=>{if(d&&d.t==="me"){pres[f.c]={t:Date.now(),live:!!d.live,room:!!d.room,status:String(d.st||"online")};f.n=String(d.n||f.n).slice(0,24);f.a=okAv(d.a)||f.a;f.fr=okF(d.fr);f.ph=okPh(d.ph);f.b=String(d.b||"").slice(0,150);fin(true)}});
     c.on("error",()=>fin(false));
   });
 }
@@ -2143,15 +2267,10 @@ function renderProfile(){
   buildProfileExtras();syncProfileUI();
   if(document.activeElement!==$("pBio"))$("pBio").value=prof.bio;
   $("pCnt").textContent=$("pBio").value.length+"/150";
-  /* Discord */
-  const b=$("pDcBox");b.innerHTML="";
-  if(user.did){
-    const p=document.createElement("div");p.innerHTML="✓ Discord vinculado como <b></b>";p.querySelector("b").textContent=user.name;
-    const u=document.createElement("button");u.type="button";u.textContent="Desvincular Discord";u.onclick=dcUnlink;b.append(p,u);
-  }else{
-    const p=document.createElement("div");p.textContent="Vincule o Discord pra usar a sua foto de lá"+(DISCORD_API?" e ver quem da galera está online e convidar direto.":".");
-    const u=document.createElement("button");u.type="button";u.className="pri";u.textContent="Vincular Discord";u.onclick=()=>{store.set("tc_afterdc","profile");dcLogin()};b.append(p,u);
-  }
+  /* Discord desativado: contas serão por e-mail. Mantém o bloco antigo
+     escondido para não sobrar botão quebrado no perfil. */
+  const b=$("pDcBox");if(b){b.innerHTML="";b.classList.add("hidden")}
+  const pdc=$("pDc");if(pdc)pdc.classList.add("hidden");
   /* molduras */
   const g=$("pFrames");g.innerHTML="";
   [{id:"",n:"Sem moldura",t:"Padrão"}].concat(FRAMES).forEach(f=>{
@@ -2187,7 +2306,8 @@ function saveBio(quiet){
 function initProfile(){
   $("pUp").onclick=()=>$("pFile").click();
   $("pFile").onchange=e=>{pickPhoto(e.target.files[0]);e.target.value=""};
-  $("pDc").onclick=()=>{
+  const pdc=$("pDc");
+  if(pdc)pdc.onclick=()=>{
     if(user&&user.avatar){prof.photo="";prof.photoS="";saveProf();renderProfile();renderUser();renderFriends();toast("Usando a foto do Discord.")}
     else{store.set("tc_afterdc","usephoto");dcLogin()}
   };
@@ -2226,7 +2346,7 @@ async function dcLoad(){
   }catch{dcState="err"}
   renderFriends();
 }
-function dcInit(){if(!DISCORD_API)return;$("invBtn").classList.remove("hidden");dcLoad();setInterval(dcLoad,30000)}
+function dcInit(){const b=$("invBtn");if(!DISCORD_API||!b)return;b.classList.remove("hidden");dcLoad();setInterval(dcLoad,30000)}
 function dcMsg(box,txt,btn){
   const d=document.createElement("div");d.className="dcmsg";const p=document.createElement("span");p.textContent=txt;d.appendChild(p);
   if(btn){const b=document.createElement("button");b.className="pri go";b.textContent=btn[0];b.onclick=btn[1];d.appendChild(b)}
@@ -2275,7 +2395,7 @@ $("createBtn2").onclick=createRoom;
 const homeGo=()=>document.body.classList.contains("inroom")?goHome():!$("profile").classList.contains("hidden")?showView("home"):scrollTo({top:0,behavior:"smooth"});
 if($("brand"))$("brand").onclick=homeGo;$("nHome").onclick=homeGo;
 $("nProf").onclick=()=>code?toast("Saia da sala pra editar o perfil."):showView("profile");
-$("invBtn").onclick=openInvite;
+const invBtn=$("invBtn");if(invBtn)invBtn.onclick=openInvite;
 $("addFr").onclick=openAdd;
 $("gearBtn").onclick=e=>{e.stopPropagation();if(window.criasUI)window.criasUI.openSettings("voice");else $("gearPop").classList.toggle("hidden")};
 document.addEventListener("click",e=>{if(!e.target.closest("#gearPop,#gearBtn"))$("gearPop").classList.add("hidden")});
@@ -2337,8 +2457,8 @@ window.addEventListener("beforeunload",cleanup);
 </script>
 <script src="games.js"></script>
 <script src="frames.js?v=20261129j"></script>
-<script src="social.js?v=20261130m"></script>
-<script src="profile-ui.js?v=20261130j"></script>
+<script src="social.js?v=20261130p"></script>
+<script src="profile-ui.js?v=20261130p"></script>
 <script src="landing.js?v=20261130e"></script>
 </body>
 </html>
