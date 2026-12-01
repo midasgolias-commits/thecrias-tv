@@ -6,8 +6,8 @@
 (function () {
   'use strict';
 
-  var DOWNLOAD_X64 = 'https://thecrias-api.thecrias.workers.dev/download/TheCriasTV-1.0.0-x64.exe';
-  var DOWNLOAD_PORTABLE = 'https://thecrias-api.thecrias.workers.dev/download/TheCriasTV-1.0.0-portable.exe';
+  var DOWNLOAD_X64 = 'https://thecrias-api.thecrias.workers.dev/download/TheCriasTV-1.1.0-x64.exe';
+  var DOWNLOAD_PORTABLE = 'https://thecrias-api.thecrias.workers.dev/download/TheCriasTV-1.1.0-portable.exe';
   var THEMES = ['glass', 'dark', 'light'];
 
   var root = null;
@@ -285,7 +285,7 @@
               '<p class="clDlNote">O instalador ainda não tem assinatura digital paga. Se o Windows mostrar um aviso, clique em <b>Mais informações</b> e depois em <b>Executar assim mesmo</b>. O app é o mesmo que você usa aqui.</p>' +
             '</div>' +
             '<div class="clDlCard">' +
-              '<div class="clDlOs"><span class="clDlOsIcon">' + icon('windows') + '</span><span><b>The Crias para Windows</b><small>Versão 1.0.0 · x64</small></span></div>' +
+              '<div class="clDlOs"><span class="clDlOsIcon">' + icon('windows') + '</span><span><b>The Crias para Windows</b><small>Versão 1.1.0 · x64</small></span></div>' +
               '<div class="clDlInfo">' +
                 '<div><span>Instalador</span><b>122 MB</b></div>' +
                 '<div><span>Portátil</span><b>111 MB</b></div>' +

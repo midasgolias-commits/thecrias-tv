@@ -1146,3 +1146,20 @@ body.tcs-voice #vDock { display: flex; }
 @keyframes tcPulse { 0%,100% { transform:scale(1); opacity:.75; } 50% { transform:scale(1.06); opacity:1; } }
 .vvPerson.speaking .vvSub { color:#23a55a; font-weight:700; }
 
+
+/* ---- aviso de DM/convite em tempo real ---- */
+.dmHead .dmN { margin-left:4px; }
+.dmUnread { margin-left:auto; flex:none; min-width:18px; height:18px; padding:0 5px; border-radius:99px; background:#f23f43; color:#fff; font-size:11px; font-weight:800; display:grid; place-items:center; }
+.dmToast { position:fixed; right:18px; bottom:18px; z-index:120; width:min(360px,calc(100vw - 36px)); display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid #2c2d32; border-radius:10px; background:#242429; color:#efeff1; box-shadow:0 16px 48px rgba(0,0,0,.55); animation:dmToastIn .18s ease-out; }
+@keyframes dmToastIn { from { transform:translateY(10px); opacity:0; } to { transform:translateY(0); opacity:1; } }
+.dmToastAv { flex:none; display:flex; }
+.dmToastTx { flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; }
+.dmToastTx b { font-size:14px; color:#f2f3f5; }
+.dmToastTx small { font-size:12px; color:#b5bac1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.dmToastGo { flex:none; height:30px; padding:0 12px; border:0; border-radius:5px; background:#5865f2; color:#fff; font-size:13px; font-weight:700; cursor:pointer; }
+.dmToastGo:hover { background:#4752c4; }
+.dmToastX { flex:none; width:24px; height:24px; border:0; border-radius:4px; background:transparent; color:#b5bac1; font-size:18px; line-height:1; cursor:pointer; }
+.dmToastX:hover { background:#35373c; color:#fff; }
+html[data-theme="light"] .dmToast { background:#fff; color:#111; border-color:#0000001a; }
+html[data-theme="light"] .dmToastTx b { color:#111; }
+html[data-theme="light"] .dmToastTx small { color:#5c5f66; }

@@ -354,7 +354,7 @@ body.inroom #vDock{display:flex}
 <link rel="stylesheet" href="themes.css">
 <link rel="stylesheet" href="games.css">
 <link rel="stylesheet" href="frames.css">
-<link rel="stylesheet" href="social.css?v=20261130p">
+<link rel="stylesheet" href="social.css?v=20261130s">
 <link rel="stylesheet" href="profile-ui.css?v=20261130b">
 <link rel="stylesheet" href="discord-2026.css?v=20261130a">
 <link rel="stylesheet" href="profile-looks.css?v=20261130d">
@@ -679,17 +679,19 @@ function showRoom(title,sub){
   history.replaceState(null,"","?sala="+code);setMsg("Ninguém está transmitindo agora. Clica em “Compartilhar tela” pra abrir a sua.");
   try{vUi()}catch{}
 }
-function cleanup(){
-  try{if(typeof sharing!=="undefined"&&sharing)stopShare()}catch{}
+async function cleanup(){
+  try{if(typeof sharing!=="undefined"&&sharing)await stopShare()}catch{}
   try{vLeave()}catch{}
   try{voiceGuardStop()}catch{}
   try{detachAllRemoteAudio()}catch{}
+  try{document.querySelectorAll('audio[data-remote-audio]').forEach(a=>{try{a.pause();a.srcObject=null;a.remove()}catch{}})}catch{}
+  try{['vid','socVid'].forEach(id=>{const v=$(id);if(v){try{v.srcObject=null}catch{};try{v.removeAttribute('src')}catch{}}})}catch{}
   /* Tira a referência ANTES de desconectar: os eventos da sala antiga não
      podem mais derrubar a conexão nova (era isso que deixava dois
      participantes na mesma call). */
   const old=lk;lk=null;
-  if(!old)return Promise.resolve();
-  try{return Promise.resolve(old.disconnect()).catch(()=>{})}catch{return Promise.resolve()}
+  if(!old)return;
+  try{await old.disconnect()}catch{}
 }
 const goHome=()=>{code="";cleanup();try{destroyPresence()}catch{}location.href=FILE_MODE?PUBLIC_ORIGIN:location.pathname};
 let roomOwner="";
@@ -750,6 +752,7 @@ async function _connect(c,own){
       if(!live())return;
       lk=null;
       try{detachAllRemoteAudio()}catch{}
+      try{vLeave()}catch{}
       if(social){try{window.criasSocial&&window.criasSocial.onVoiceDisconnected&&window.criasSocial.onVoiceDisconnected()}catch{};return}
       if(code){toast("Você caiu da sala.");setTimeout(goHome,1200)}
     })
@@ -1378,7 +1381,11 @@ function detachRemoteAudioFor(id){
   try{v.el.remove()}catch{}
   remoteAudioEls.delete(id);
 }
-function detachAllRemoteAudio(){detachRemoteAudio(null)}
+function detachAllRemoteAudio(){
+  detachRemoteAudio(null);
+  /* cinto e suspensório: remove qualquer <audio> que tenha sobrado fora do mapa */
+  try{document.querySelectorAll('audio[data-remote-audio]').forEach(a=>{try{a.pause()}catch{};try{a.srcObject=null}catch{};try{a.remove()}catch{}})}catch{}
+}
 /* alguns navegadores só liberam áudio depois de um clique; qualquer clique
    na call tenta retomar a reprodução. */
 document.addEventListener("pointerdown",()=>{
@@ -1476,6 +1483,8 @@ function vLeave(){
   try{const c=$("vCam");c&&c.classList.remove("on")}catch{}
   try{lk&&lk.localParticipant.setCameraEnabled(false)}catch{}
   try{lk&&lk.localParticipant.setMicrophoneEnabled(false)}catch{}
+  try{detachAllRemoteAudio()}catch{}
+  try{detachWatch()}catch{}
   vMeterStop();
   vUi();refresh();
   try{window.criasSocial&&window.criasSocial.renderChannels()}catch{}
@@ -1655,13 +1664,16 @@ $("vMic").onclick=()=>{ if(!V.in)return vJoin(); vMute(!V.muted) };
 $("vDeaf").onclick=()=>vDeaf(!V.deaf);
 $("vShare").onclick=()=>{ if(!lk)return toast("Entre numa sala primeiro."); sharing?stopShare():openShareSetup() };
 $("vSet").onclick=()=>{ if(window.criasUI)window.criasUI.openSettings("voice"); else openVoiceSettings() };
-$("vDisc").onclick=()=>{
-  if(!V.in)return;
+$("vDisc").onclick=async()=>{
+  if(!V.in&&!(typeof lk!=="undefined"&&lk))return;
   try{
     const soc=window.criasSocial;
-    if(soc&&soc.S&&soc.S.voiceCh&&soc.leaveVoice)soc.leaveVoice();
-    else vLeave();
-  }catch{vLeave()}
+    /* sempre encerra a sala de verdade: antes, quando S.voiceCh já tinha
+       sido limpo por outro caminho, o botão só mutava o microfone e o som
+       dos amigos continuava tocando. */
+    if(soc&&soc.leaveVoice)await soc.leaveVoice();
+    else await cleanup();
+  }catch{try{await cleanup()}catch{}}
   toast("Saí da voz.");
 };
 $("vMicDev").onclick=()=>{ if(window.criasUI)window.criasUI.openSettings("voice"); else openVoiceSettings() };
@@ -2457,7 +2469,7 @@ window.addEventListener("beforeunload",cleanup);
 </script>
 <script src="games.js"></script>
 <script src="frames.js?v=20261129j"></script>
-<script src="social.js?v=20261130q"></script>
+<script src="social.js?v=20261130s"></script>
 <script src="profile-ui.js?v=20261130p"></script>
 <script src="landing.js?v=20261130e"></script>
 </body>
