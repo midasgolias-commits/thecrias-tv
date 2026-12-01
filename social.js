@@ -840,7 +840,9 @@
     if (!S.me || !S.token) return;
     if (!presenceTimer) {
       presenceTimer = setInterval(() => {
-        if (!document.hidden) presenceBeat();
+        /* o app minimizado continua online: quem manda o status é o usuário,
+           não a visibilidade da janela. */
+        presenceBeat();
         presencePoll();
       }, 20000);
       document.addEventListener('visibilitychange', () => {
